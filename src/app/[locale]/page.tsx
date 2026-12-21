@@ -1,78 +1,152 @@
 import { getTranslations } from "next-intl/server";
+import { BeforeAfterSlider } from "@/components/demo/before-after-slider";
+import { PromptBar } from "@/components/demo/prompt-bar";
+import { RoomIllustration } from "@/components/demo/room-illustration";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { Reveal } from "@/components/reveal";
 import { SkipLink } from "@/components/skip-link";
 import { brand } from "@/config/brand";
 import { Link } from "@/i18n/navigation";
 import { resolveLocale } from "@/lib/locale-params";
 
-const DIRECTIONS = [
-  { key: "ma", swatches: ["#f4f1ea", "#1f1d1a", "#3d5a4c", "#c8b99c"] },
-  { key: "lumen", swatches: ["#09090b", "#ededed", "#e8b86d", "#5fb3a8"] },
-  { key: "atelier", swatches: ["#ece6dc", "#23201c", "#b5532f", "#7d8b74"] },
-] as const;
+const STEPS = ["upload", "choose", "get"] as const;
+const AUDIENCE = ["developers", "agencies", "owners"] as const;
 
+/** Illustration palette for the "after" state, in the Ma tones. */
+const finishedPalette = {
+  wall: "#f1ece3",
+  backWall: "#e9e1d4",
+  ceiling: "#f7f4ee",
+  floorLight: "#d2b48c",
+  floorDark: "#b0906a",
+  sofa: "#dcd5c8",
+  accent: "#3d5a4c",
+};
+
+/** Landing page — design direction A "Ma" (chosen by the owner on 2026-12-21). */
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
   await resolveLocale(params);
   const t = await getTranslations();
 
   return (
-    <>
+    <div className="flex-1">
       <SkipLink />
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
-        <span className="font-serif text-2xl tracking-wide">{brand.logoText}</span>
-        <LocaleSwitcher
-          itemClassName="text-muted hover:text-foreground"
-          activeClassName="bg-foreground text-background hover:text-background"
-        />
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-8 sm:px-10">
+        <Link href="/" className="font-serif text-2xl tracking-[0.08em]">
+          {brand.logoText}
+        </Link>
+        <nav className="hidden items-center gap-10 text-sm text-muted md:flex">
+          <a href="#how" className="hover:text-foreground">
+            {t("demo.nav.features")}
+          </a>
+          <a href="#audience" className="hover:text-foreground">
+            {t("demo.nav.audience")}
+          </a>
+        </nav>
+        <div className="flex items-center gap-4">
+          <LocaleSwitcher
+            itemClassName="text-faint hover:text-foreground"
+            activeClassName="text-foreground underline underline-offset-4"
+          />
+          <Link href="/sign-in" className="hidden text-sm hover:text-accent sm:inline">
+            {t("demo.nav.signIn")}
+          </Link>
+        </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 pt-10 pb-24">
-        <p className="mb-6 inline-block rounded-full border border-border px-3 py-1 text-xs text-muted">
-          {t("common.previewBadge")}
-        </p>
-        <h1 className="max-w-3xl font-serif text-5xl leading-[1.05] font-light sm:text-6xl">
-          {t("home.title")}
-        </h1>
-        <p className="mt-6 max-w-xl text-lg text-muted">{t("home.subtitle")}</p>
+      <main id="main">
+        <section className="mx-auto grid max-w-6xl items-center gap-14 px-6 pt-10 pb-24 sm:px-10 lg:grid-cols-[1fr_1.15fr] lg:pt-20">
+          <div className="rise">
+            <p className="caps text-xs text-faint">{t("demo.eyebrow")}</p>
+            <h1 className="mt-8 font-serif text-5xl leading-[1.02] font-light sm:text-6xl lg:text-7xl">
+              {t("demo.heroTitle")}
+            </h1>
+            <p className="mt-8 max-w-md text-base leading-relaxed text-muted">{t("demo.heroSubtitle")}</p>
+            <div className="mt-10 flex flex-wrap items-center gap-6">
+              <Link
+                href="/sign-up"
+                className="rounded-full bg-foreground px-7 py-3.5 text-sm text-background transition hover:bg-accent"
+              >
+                {t("demo.ctaPrimary")}
+              </Link>
+              <a href="#start" className="text-sm underline decoration-sand underline-offset-[6px]">
+                {t("demo.ctaSecondary")}
+              </a>
+            </div>
+          </div>
 
-        <section className="mt-20" aria-labelledby="directions">
-          <h2 id="directions" className="text-sm tracking-[0.2em] text-muted uppercase">
-            {t("home.directionsTitle")}
-          </h2>
-          <p className="mt-2 max-w-xl text-sm text-muted">{t("home.directionsHint")}</p>
-          <ul className="mt-8 grid gap-4 md:grid-cols-3">
-            {DIRECTIONS.map(({ key, swatches }) => (
-              <li key={key}>
-                <Link
-                  href={`/design/${key}`}
-                  className="group flex h-full flex-col rounded-2xl border border-border bg-surface p-6 transition hover:-translate-y-0.5 hover:shadow-xl"
-                >
-                  <div className="flex gap-1.5" aria-hidden="true">
-                    {swatches.map((c) => (
-                      <span
-                        key={c}
-                        className="size-6 rounded-full border border-black/10"
-                        style={{ background: c }}
-                      />
-                    ))}
-                  </div>
-                  <span className="mt-6 text-xs text-muted">{t(`home.directions.${key}.label`)}</span>
-                  <span className="mt-1 text-lg font-medium">{t(`home.directions.${key}.name`)}</span>
-                  <span className="mt-2 flex-1 text-sm text-muted">
-                    {t(`home.directions.${key}.description`)}
-                  </span>
-                  <span className="mt-6 text-sm font-medium text-accent">
-                    {t("home.open")}{" "}
-                    <span className="inline-block transition group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1">
-                      →
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div className="rise" style={{ animationDelay: "0.15s" }}>
+            <figure>
+              <BeforeAfterSlider
+                className="aspect-[4/3] rounded-[2px] shadow-[0_40px_80px_-40px_rgba(31,29,26,0.35)]"
+                labelClassName="caps rounded-full bg-background/85 px-2.5 py-1 text-foreground backdrop-blur"
+                before={<RoomIllustration variant="shell" className="size-full" />}
+                after={
+                  <RoomIllustration variant="finished" palette={finishedPalette} className="size-full" />
+                }
+              />
+              <figcaption className="mt-4 flex justify-between gap-4 text-xs text-faint">
+                <span>
+                  {t("demo.stages.bare_shell")} → {t("demo.stages.finished")}
+                </span>
+                <span>{t("demo.sliderHint")}</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section id="how" className="border-t border-border">
+          <div className="mx-auto max-w-6xl px-6 py-24 sm:px-10">
+            <h2 className="font-serif text-3xl font-light">{t("demo.howTitle")}</h2>
+            <ol className="mt-14 grid gap-12 md:grid-cols-3">
+              {STEPS.map((step, i) => (
+                <Reveal as="li" key={step} delay={i * 0.12} className="border-s border-line ps-6">
+                  <span className="font-serif text-sm text-sand-ink">0{i + 1}</span>
+                  <h3 className="mt-3 text-lg">{t(`demo.steps.${step}.title`)}</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-muted">{t(`demo.steps.${step}.text`)}</p>
+                </Reveal>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="start" className="mx-auto max-w-4xl px-6 pb-24 sm:px-10">
+          <Reveal>
+            <PromptBar
+              className="rounded-[2px] border border-border bg-surface p-5 shadow-[0_30px_60px_-45px_rgba(31,29,26,0.4)]"
+              chipClassName="rounded-full border border-border px-3 py-1.5"
+              inputClassName="border-b border-line py-2 placeholder:text-faint"
+              buttonClassName="rounded-full bg-accent px-6 py-2.5 text-accent-foreground"
+            />
+          </Reveal>
+        </section>
+
+        <section id="audience" className="bg-paper-deep">
+          <div className="mx-auto max-w-6xl px-6 py-24 sm:px-10">
+            <h2 className="font-serif text-3xl font-light">{t("demo.audienceTitle")}</h2>
+            <div className="mt-14 grid gap-px overflow-hidden bg-line md:grid-cols-3">
+              {AUDIENCE.map((key) => (
+                <div key={key} className="bg-paper-deep p-8">
+                  <h3 className="font-serif text-2xl font-light">{t(`demo.audience.${key}.title`)}</h3>
+                  <p className="mt-4 text-sm leading-relaxed text-muted">{t(`demo.audience.${key}.text`)}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </section>
       </main>
-    </>
+
+      <footer className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-10 text-xs text-faint sm:flex-row sm:justify-between sm:px-10">
+        <span>{t("demo.disclaimer")}</span>
+        <nav className="flex gap-5">
+          <Link href="/legal/privacy" className="hover:text-foreground">
+            {t("legal.privacyTitle")}
+          </Link>
+          <Link href="/legal/terms" className="hover:text-foreground">
+            {t("legal.termsTitle")}
+          </Link>
+        </nav>
+      </footer>
+    </div>
   );
 }

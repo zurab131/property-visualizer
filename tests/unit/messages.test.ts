@@ -38,6 +38,6 @@ describe("translation catalogs", () => {
   });
 
   it("Georgian catalog is actually written in Georgian script", () => {
-    expect(flatten(catalogs.ka)["home.title"]).toMatch(/[\u10A0-\u10FF]/);
+    expect(flatten(catalogs.ka)["demo.heroTitle"]).toMatch(/[\u10A0-\u10FF]/);
   });
 });

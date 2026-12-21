@@ -8,9 +8,9 @@ export const brand = {
   /** Placeholder display name ("kari" = "door" in Georgian). Not final. */
   name: "Kari",
   logoText: "kari",
-  /** Accent colors used across the product UI (design directions may override). */
+  /** Accent colors used across the product UI (design direction A "Ma"). */
   colors: {
-    accent: "#2f5d50",
+    accent: "#3d5a4c",
     accentForeground: "#ffffff",
   },
   contactEmail: "hello@example.com",

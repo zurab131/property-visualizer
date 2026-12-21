@@ -12,39 +12,12 @@
     "language": "Language",
     "before": "Before",
     "after": "After",
-    "skipToContent": "Skip to content",
-    "allDirections": "← All directions",
-    "previewBadge": "Sprint 0 · preview"
-  },
-  "home": {
-    "title": "From an empty shell to a finished interior",
-    "subtitle": "Virtual renovation, 3D models from floor plans and tours — in minutes.",
-    "directionsTitle": "Pick a design direction",
-    "directionsHint": "Three live mock-ups of the same landing page. Open each one on your phone and on a laptop.",
-    "open": "Open",
-    "directions": {
-      "ma": {
-        "label": "Direction A",
-        "name": "Ma — air and silence",
-        "description": "Japanese restraint: lots of space, warm paper background, refined serif, calm motion."
-      },
-      "lumen": {
-        "label": "Direction B",
-        "name": "Lumen — cinematic dark",
-        "description": "Dark interface, soft light, precise details — the feel of top tech products."
-      },
-      "atelier": {
-        "label": "Direction C",
-        "name": "Atelier — architect's studio",
-        "description": "Visible grid, drawing lines, natural stone and terracotta tones."
-      }
-    }
+    "skipToContent": "Skip to content"
   },
   "demo": {
     "nav": {
       "features": "Features",
       "audience": "Who it's for",
-      "pricing": "Pricing",
       "signIn": "Sign in"
     },
     "eyebrow": "Virtual renovation · 3D · Tours",
