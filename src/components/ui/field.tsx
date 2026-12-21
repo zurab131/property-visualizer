@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react
 import { cn } from "@/lib/utils";
 
 const control =
-  "h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm outline-none transition focus:border-foreground/40 focus:ring-2 focus:ring-accent/20";
+  "h-10 w-full rounded-[3px] border border-border bg-surface px-3 text-sm outline-none transition focus:border-foreground/40 focus:ring-2 focus:ring-accent/20";
 
 export function Field({
   label,
@@ -46,6 +46,8 @@ export function Alert({ tone = "error", children }: { tone?: "error" | "success"
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <section className={cn("rounded-2xl border border-border bg-surface p-6", className)}>{children}</section>
+    <section className={cn("rounded-[2px] border border-border bg-surface p-6", className)}>
+      {children}
+    </section>
   );
 }
