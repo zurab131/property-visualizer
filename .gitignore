@@ -11,3 +11,9 @@ coverage/
 .vercel/
 playwright-report/
 test-results/
+out/
+*.pem
+*.tsbuildinfo
+next-env.d.ts
+/blob-report/
+/playwright/.cache/
