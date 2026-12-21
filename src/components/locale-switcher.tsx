@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { localeInfo, routing } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,6 @@ export function LocaleSwitcher({
   const t = useTranslations("common");
   const current = useLocale();
   const router = useRouter();
-  const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -33,7 +32,7 @@ export function LocaleSwitcher({
             title={localeInfo[locale].name}
             aria-current={active ? "true" : undefined}
             disabled={isPending}
-            onClick={() => startTransition(() => router.replace(pathname, { locale }))}
+            onClick={() => startTransition(() => router.replace(currentPath(), { locale }))}
             className={cn(
               "rounded-full px-2.5 py-1 text-xs transition-colors",
               itemClassName,
@@ -46,4 +45,13 @@ export function LocaleSwitcher({
       })}
     </nav>
   );
+}
+
+/**
+ * The current path without its locale prefix, read on click: reading it during render
+ * would make every page with a dynamic segment wait for the request.
+ */
+function currentPath() {
+  const { pathname, search, hash } = window.location;
+  return (pathname.replace(/^\/[^/]+/, "") || "/") + search + hash;
 }

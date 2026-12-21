@@ -2,6 +2,7 @@ import "server-only";
 import { APIError } from "better-auth/api";
 import { db } from "@/server/db";
 import { recordAudit } from "@/server/audit";
+import { getStorage } from "@/server/storage";
 
 /** Owners of organizations with other members must hand over ownership before deleting their account. */
 export async function assertUserCanBeDeleted(userId: string) {
@@ -22,7 +23,16 @@ export async function deleteSoleMemberOrganizations(userId: string) {
     select: { organizationId: true, organization: { select: { _count: { select: { members: true } } } } },
   });
   const soleIds = memberships.filter((m) => m.organization._count.members === 1).map((m) => m.organizationId);
-  if (soleIds.length > 0) await db.organization.deleteMany({ where: { id: { in: soleIds } } });
+  if (soleIds.length > 0) {
+    // Files first: the database rows that point to them disappear with the organizations.
+    const assets = await db.asset.findMany({
+      where: { organizationId: { in: soleIds } },
+      select: { storageKey: true, variants: { select: { storageKey: true } } },
+    });
+    const keys = assets.flatMap((a) => [a.storageKey, ...a.variants.map((v) => v.storageKey)]);
+    for (let i = 0; i < keys.length; i += 1000) await getStorage().delete(keys.slice(i, i + 1000));
+    await db.organization.deleteMany({ where: { id: { in: soleIds } } });
+  }
   await recordAudit({ userId, action: "account.delete", meta: { deletedOrganizations: soleIds.length } });
 }
 

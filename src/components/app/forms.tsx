@@ -12,13 +12,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Alert, Field, Input, Select } from "@/components/ui/field";
 
-function ActionError({ state }: { state: ActionState }) {
+export function ActionError({ state }: { state: ActionState }) {
   const t = useTranslations();
   if (!state?.error) return null;
   return <Alert>{state.error === "forbidden" ? t("app.errors.forbidden") : t("auth.errors.generic")}</Alert>;
 }
 
-function LocaleInput() {
+export function LocaleInput() {
   return <input type="hidden" name="locale" value={useLocale()} />;
 }
 
@@ -70,18 +70,20 @@ export function CreateOrganizationForm({
 export function CreateProjectForm() {
   const t = useTranslations("app.projects");
   const [state, action, pending] = useActionState(createProjectAction, undefined);
-  const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state?.ok) ref.current?.reset();
-  }, [state]);
   return (
-    <form ref={ref} action={action} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+    <form action={action} className="flex flex-col gap-3 sm:flex-row sm:items-end">
       <LocaleInput />
       <div className="flex-1">
         <Field label={t("name")}>
           <Input name="name" required maxLength={120} />
         </Field>
       </div>
+      <Field label={t("kind")}>
+        <Select name="kind" defaultValue="development">
+          <option value="development">{t("kinds.development")}</option>
+          <option value="single">{t("kinds.single")}</option>
+        </Select>
+      </Field>
       <Button type="submit" disabled={pending}>
         {t("create")}
       </Button>

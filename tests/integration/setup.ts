@@ -9,3 +9,6 @@ if (process.env.TEST_DATABASE_URL) {
   process.env.BETTER_AUTH_URL ??= "http://localhost:3000";
   process.env.MAIL_PROVIDER = "outbox";
 }
+
+process.env.STORAGE_PROVIDER = "local";
+process.env.STORAGE_LOCAL_DIR ??= `${process.env.TMPDIR ?? "/tmp"}/app-test-storage-${process.pid}`;

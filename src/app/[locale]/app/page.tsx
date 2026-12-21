@@ -5,6 +5,7 @@ import { PageSkeleton } from "@/components/app/page-skeleton";
 import { Card } from "@/components/ui/field";
 import { countryCodes } from "@/config/countries";
 import { getRegion } from "@/config/region";
+import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { resolveLocale } from "@/lib/locale-params";
 import { db } from "@/server/db";
@@ -52,8 +53,21 @@ async function Dashboard({ params }: { params: Promise<{ locale: string }> }) {
         ) : (
           <ul className="divide-y divide-border" data-testid="project-list">
             {projects.map((p) => (
-              <li key={p.id} className="py-3">
-                {p.name}
+              <li key={p.id}>
+                <Link
+                  href={
+                    p.kind === "single" && p.units[0]
+                      ? `/app/units/${p.units[0].id}`
+                      : `/app/projects/${p.id}`
+                  }
+                  className="flex items-baseline justify-between gap-4 py-3 hover:text-accent"
+                >
+                  <span>{p.name}</span>
+                  <span className="text-xs text-muted">
+                    {t(`projects.kinds.${p.kind === "single" ? "single" : "development"}`)}
+                    {p.kind !== "single" && <> · {t("projects.units", { count: p._count.units })}</>}
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>

@@ -1,4 +1,5 @@
-import { expect, test, type Page, type APIRequestContext } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { latestLink, PASSWORD, signUp, unique } from "./helpers";
 
 /**
  * Full account flow against the mail outbox (MAIL_PROVIDER=outbox, ALLOW_MAIL_OUTBOX_VIEW=1).
@@ -6,40 +7,6 @@ import { expect, test, type Page, type APIRequestContext } from "@playwright/tes
  */
 test.skip(({ isMobile }) => isMobile, "account flow runs once, on desktop");
 test.describe.configure({ mode: "serial" });
-
-const PASSWORD = "correct-horse-battery";
-const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
-async function latestLink(request: APIRequestContext, to: string, pathPart: string) {
-  let link: string | undefined;
-  await expect
-    .poll(
-      async () => {
-        const res = await request.get(`/api/dev/mail?to=${encodeURIComponent(to)}`);
-        const mails = (await res.json()) as { text: string }[];
-        link = mails
-          .flatMap((m) => m.text.match(/https?:\/\/\S+/g) ?? [])
-          .find((url) => url.includes(pathPart));
-        return link;
-      },
-      { timeout: 15_000 },
-    )
-    .toBeTruthy();
-  // Mails carry BETTER_AUTH_URL; follow the path on the server under test.
-  const url = new URL(link!);
-  return url.pathname + url.search;
-}
-
-async function signUp(page: Page, name: string, email: string, next?: string) {
-  await page.goto(`/en/sign-up${next ? `?next=${encodeURIComponent(next)}` : ""}`);
-  await page.getByLabel("Name").fill(name);
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("checkbox").check();
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  await page.goto(await latestLink(page.request, email, "verify-email"));
-}
 
 test("sign up, verify, create workspace and project, invite a viewer who sees but cannot edit", async ({
   page,
@@ -66,6 +33,9 @@ test("sign up, verify, create workspace and project, invite a viewer who sees bu
 
   await page.getByLabel(/Project name/).fill("Vake Residence");
   await page.getByRole("button", { name: "Add project" }).click();
+  // A new residential complex opens on its own page; the dashboard lists it.
+  await expect(page.getByRole("heading", { name: "Vake Residence" })).toBeVisible();
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
   await expect(page.getByTestId("project-list")).toContainText("Vake Residence");
 
   await page.getByRole("link", { name: "Team" }).click();
