@@ -18,7 +18,7 @@
 2. Тариф — **Hobby** (бесплатный). Он подходит на время разработки; к коммерческому запуску перейдём на Pro (20 $/мес).
 3. На главной странице Vercel нажмите **Add New… → Project**.
 4. В списке репозиториев найдите `property-visualizer` и нажмите **Import**. Если репозитория нет в списке — нажмите **Adjust GitHub App Permissions** и дайте Vercel доступ к нему.
-5. Настройки оставьте по умолчанию: Vercel сам определит Next.js и pnpm. Переменные окружения на спринте 0 не нужны.
+5. Настройки оставьте по умолчанию: Vercel сам определит Next.js и pnpm. Переменные окружения — см. шаг 3 (с спринта 1 нужна база данных).
 6. Нажмите **Deploy**. Через 1–2 минуты появится ссылка вида `https://property-visualizer-xxxx.vercel.app` — это и есть staging.
 7. Пришлите мне эту ссылку — я впишу её в README.
 
@@ -35,13 +35,44 @@
 - Слайдер «до / после» тянется пальцем на телефоне.
 - `/api/health` отвечает `{"status":"ok"}`.
 
+## Шаг 3. База данных Neon (спринт 1) — ~10 минут, бесплатно
+
+С спринта 1 приложению нужна база данных. Без неё staging соберётся с ошибкой.
+
+1. Откройте https://neon.tech и войдите через GitHub.
+2. **Create project**: имя `property-visualizer`, Postgres 16 или новее, регион **AWS Europe Central 1 (Frankfurt)**. Тариф Free.
+3. На странице проекта нажмите **Connect**, включите **Pooled connection** и скопируйте строку вида `postgresql://…@…-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require`. Строку никому не пересылайте — только в Vercel.
+4. В Vercel: проект → **Settings → Environment Variables**. Добавьте (для Production и Preview):
+
+| Переменная | Значение |
+|---|---|
+| `DATABASE_URL` | строка из Neon |
+| `BETTER_AUTH_SECRET` | случайная строка: https://generate-secret.vercel.app/32 или `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | ссылка staging, например `https://property-visualizer-xxxx.vercel.app` |
+| `MAIL_PROVIDER` | `outbox` (пока нет домена) |
+| `ALLOW_MAIL_OUTBOX_VIEW` | `1` (только для staging, пока нет домена) |
+| `DEPLOYMENT_REGION` | `global` |
+
+5. **Deployments → … → Redeploy.** Таблицы в базе создадутся сами при сборке (`prisma migrate deploy`).
+
+**Почта до покупки домена.** Письма (подтверждение email, сброс пароля, приглашения) не уходят на почту, а сохраняются в базе. Чтобы открыть письмо на staging: `https://<staging>/api/dev/mail?to=ваш@email` — в ответе будет ссылка. Это временно: после подключения домена переключим на Resend (`MAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM`) и уберём `ALLOW_MAIL_OUTBOX_VIEW`.
+
+**Вход через Google (по желанию).** https://console.cloud.google.com → APIs & Services → Credentials → Create OAuth client ID → Web application. Authorized redirect URI: `https://<staging>/api/auth/callback/google`. Полученные Client ID и Secret — в Vercel как `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET`. Без них кнопка Google просто не показывается.
+
+## Шаг 4. Что проверить на staging (спринт 1)
+
+- `/ru/sign-up` — регистрация (без галочки согласия не пускает), письмо через `/api/dev/mail?to=…`, ссылка подтверждает почту и открывает кабинет.
+- Кабинет `/ru/app`: создать организацию → добавить проект.
+- «Команда»: пригласить второй email с ролью «Наблюдатель»; открыть ссылку приглашения в другом браузере, зарегистрироваться, принять — проект виден, кнопки «Добавить проект» нет.
+- «Аккаунт»: скачать свои данные (JSON), удалить аккаунт.
+- `/ru/legal/subprocessors` — список субпроцессоров.
+
 ## Будущие сервисы (появятся в своих спринтах)
 
 | Спринт | Сервис | Что сделать владельцу |
 |---|---|---|
 | 1 | Домен | купить домен, инструкция по подключению к Vercel и почте |
-| 1 | Neon (Postgres, Франкфурт) | завести бесплатный аккаунт, передать строку подключения через настройки Vercel |
-| 1 | Google OAuth | создать OAuth-клиент в Google Cloud (пошагово) |
+| 1 | Resend (почта) | после покупки домена: аккаунт, подтверждение домена (DNS-записи), ключ в Vercel |
 | 2 | Cloudflare R2 | создать бакет и ключи доступа |
 | 3 | Railway (воркер) | завести аккаунт Hobby (5 $/мес) |
 | 4 | fal.ai / Google AI | ключи ИИ — только после согласования бюджета |
@@ -55,7 +86,9 @@
 ```bash
 pnpm install
 pnpm dev            # http://localhost:3000
-pnpm check          # lint + typecheck + format + unit tests
+cp .env.example .env   # DATABASE_URL, BETTER_AUTH_SECRET
+pnpm db:migrate        # apply migrations to the local database
+pnpm check          # lint + typecheck + format + unit tests (+ integration with TEST_DATABASE_URL)
 pnpm build && pnpm test:e2e
 ```
 

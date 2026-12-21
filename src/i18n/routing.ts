@@ -1,10 +1,16 @@
 import { defineRouting } from "next-intl/routing";
+import { localeManifest } from "./generated/locales";
 
-export const locales = ["ka", "ru", "en"] as const;
-export type Locale = (typeof locales)[number];
+/** Locales come from messages/*.json (see scripts/generate-locales.mjs). */
+export type Locale = (typeof localeManifest)[number]["code"];
+export type LocaleInfo = (typeof localeManifest)[number];
 
-/** Script direction per locale. RTL languages (e.g. Arabic) get "rtl". */
-export const localeDirection: Record<Locale, "ltr" | "rtl"> = { ka: "ltr", ru: "ltr", en: "ltr" };
+export const locales = localeManifest.map((l) => l.code) as [Locale, ...Locale[]];
+
+export const localeInfo = Object.fromEntries(localeManifest.map((l) => [l.code, l])) as Record<
+  Locale,
+  LocaleInfo
+>;
 
 export const routing = defineRouting({
   locales,

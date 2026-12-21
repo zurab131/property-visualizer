@@ -3,10 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
+import { localeInfo, routing } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
-
-const SHORT: Record<(typeof routing.locales)[number], string> = { ka: "ქარ", ru: "Рус", en: "Eng" };
 
 export function LocaleSwitcher({
   className,
@@ -32,7 +30,7 @@ export function LocaleSwitcher({
             key={locale}
             type="button"
             lang={locale}
-            title={t(`languages.${locale}`)}
+            title={localeInfo[locale].name}
             aria-current={active ? "true" : undefined}
             disabled={isPending}
             onClick={() => startTransition(() => router.replace(pathname, { locale }))}
@@ -42,7 +40,7 @@ export function LocaleSwitcher({
               active && activeClassName,
             )}
           >
-            {SHORT[locale]}
+            {localeInfo[locale].short}
           </button>
         );
       })}
