@@ -63,7 +63,9 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   </span>
                   <span className="mt-6 text-sm font-medium text-accent">
                     {t("home.open")}{" "}
-                    <span className="inline-block transition group-hover:translate-x-1">→</span>
+                    <span className="inline-block transition group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1">
+                      →
+                    </span>
                   </span>
                 </Link>
               </li>

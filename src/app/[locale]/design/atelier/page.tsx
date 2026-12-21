@@ -40,7 +40,7 @@ export default async function AtelierPage({ params }: PageProps<"/[locale]/desig
         <div className="mx-auto flex max-w-7xl items-stretch justify-between">
           <Link
             href="/"
-            className="flex items-center border-r border-[#23201c] px-6 py-4 font-display text-lg font-semibold uppercase"
+            className="flex items-center border-e border-[#23201c] px-6 py-4 font-display text-lg font-semibold uppercase"
           >
             {brand.logoText}
           </Link>
@@ -49,7 +49,7 @@ export default async function AtelierPage({ params }: PageProps<"/[locale]/desig
             <a href="#audience">{t("demo.nav.audience")}</a>
             <span>{t("demo.nav.pricing")}</span>
           </nav>
-          <div className="flex items-center gap-2 border-l border-[#23201c] px-4">
+          <div className="flex items-center gap-2 border-s border-[#23201c] px-4">
             <LocaleSwitcher
               itemClassName="rounded-none text-[#23201c]/60"
               activeClassName="bg-[#23201c] text-[#ece6dc]"
@@ -63,7 +63,7 @@ export default async function AtelierPage({ params }: PageProps<"/[locale]/desig
 
       <main id="main">
         <section className="mx-auto grid max-w-7xl lg:grid-cols-12">
-          <div className="border-b border-[#23201c] px-6 py-14 lg:col-span-5 lg:border-r lg:border-b-0 lg:py-24">
+          <div className="border-b border-[#23201c] px-6 py-14 lg:col-span-5 lg:border-e lg:border-b-0 lg:py-24">
             <div className="rise">
               <p className="font-mono text-[11px] tracking-[0.2em] text-[#b5532f] uppercase">
                 {t("demo.eyebrow")}
@@ -93,11 +93,11 @@ export default async function AtelierPage({ params }: PageProps<"/[locale]/desig
 
           <div className="px-6 py-14 lg:col-span-7 lg:py-24">
             <div className="rise" style={{ animationDelay: "0.15s" }}>
-              <div className="relative pt-8 pl-10">
+              <div className="relative ps-10 pt-8">
                 {/* dimension lines, drawing-style */}
                 <div
                   aria-hidden="true"
-                  className="absolute top-0 right-0 left-10 flex items-center gap-2 font-mono text-[11px] text-[#23201c]/70"
+                  className="absolute start-10 end-0 top-0 flex items-center gap-2 font-mono text-[11px] text-[#23201c]/70"
                 >
                   <span className="h-px flex-1 bg-[#23201c]/50" />
                   <span>4 200</span>
@@ -105,7 +105,7 @@ export default async function AtelierPage({ params }: PageProps<"/[locale]/desig
                 </div>
                 <div
                   aria-hidden="true"
-                  className="absolute top-8 bottom-0 left-0 flex flex-col items-center gap-2 font-mono text-[11px] text-[#23201c]/70"
+                  className="absolute start-0 top-8 bottom-0 flex flex-col items-center gap-2 font-mono text-[11px] text-[#23201c]/70"
                 >
                   <span className="w-px flex-1 bg-[#23201c]/50" />
                   <span className="[writing-mode:vertical-rl]">2 800</span>
@@ -119,8 +119,8 @@ export default async function AtelierPage({ params }: PageProps<"/[locale]/desig
                   after={<RoomIllustration variant="finished" palette={palette} className="size-full" />}
                 />
               </div>
-              <p className="mt-4 text-right font-mono text-[11px] tracking-[0.15em] text-[#23201c]/60 uppercase">
-                {t("demo.stages.black")} / {t("demo.stages.finished")} — {t("demo.sliderHint")}
+              <p className="mt-4 text-end font-mono text-[11px] tracking-[0.15em] text-[#23201c]/60 uppercase">
+                {t("demo.stages.bare_shell")} / {t("demo.stages.finished")} — {t("demo.sliderHint")}
               </p>
             </div>
           </div>
@@ -138,9 +138,9 @@ export default async function AtelierPage({ params }: PageProps<"/[locale]/desig
 
         <section id="how" className="mx-auto max-w-7xl px-6 py-24">
           <h2 className="font-display text-2xl font-semibold uppercase">{t("demo.howTitle")}</h2>
-          <ol className="mt-12 grid border-t border-l border-[#23201c] md:grid-cols-3">
+          <ol className="mt-12 grid border-s border-t border-[#23201c] md:grid-cols-3">
             {STEPS.map((step, i) => (
-              <li key={step} className="border-r border-b border-[#23201c] bg-[#ece6dc] p-8">
+              <li key={step} className="border-e border-b border-[#23201c] bg-[#ece6dc] p-8">
                 <span className="font-display text-5xl font-semibold text-[#b5532f]">{i + 1}</span>
                 <h3 className="mt-6 text-lg font-medium">{t(`demo.steps.${step}.title`)}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-[#4a453e]">{t(`demo.steps.${step}.text`)}</p>

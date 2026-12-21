@@ -79,7 +79,7 @@ export default async function MaPage({ params }: PageProps<"/[locale]/design/ma"
               />
               <figcaption className="mt-4 flex justify-between text-xs text-[#8a857b]">
                 <span>
-                  {t("demo.stages.black")} → {t("demo.stages.finished")}
+                  {t("demo.stages.bare_shell")} → {t("demo.stages.finished")}
                 </span>
                 <span>{t("demo.sliderHint")}</span>
               </figcaption>
@@ -92,7 +92,7 @@ export default async function MaPage({ params }: PageProps<"/[locale]/design/ma"
             <h2 className="font-serif text-3xl font-light">{t("demo.howTitle")}</h2>
             <ol className="mt-14 grid gap-12 md:grid-cols-3">
               {STEPS.map((step, i) => (
-                <Reveal as="li" key={step} delay={i * 0.12} className="border-l border-[#d8d0c0] pl-6">
+                <Reveal as="li" key={step} delay={i * 0.12} className="border-s border-[#d8d0c0] ps-6">
                   <span className="font-serif text-sm text-[#a59a85]">0{i + 1}</span>
                   <h3 className="mt-3 text-lg">{t(`demo.steps.${step}.title`)}</h3>
                   <p className="mt-3 text-sm leading-relaxed text-[#6b665d]">

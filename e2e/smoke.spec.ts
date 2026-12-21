@@ -61,3 +61,24 @@ test("unknown page shows localized 404", async ({ page }) => {
   expect(res?.status()).toBe(404);
   await expect(page.getByText("Страница не найдена")).toBeVisible();
 });
+
+// Until the first RTL language (Arabic) ships, force RTL to catch physical left/right layout bugs.
+for (const direction of ["ma", "lumen", "atelier"]) {
+  test(`design direction ${direction} holds up in RTL mode`, async ({ page }) => {
+    await page.goto(`/en/design/${direction}`, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.documentElement.setAttribute("dir", "rtl"));
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+    const slider = page.getByRole("slider");
+    await slider.focus();
+    await slider.press("Home");
+    await expect(slider).toHaveValue("0");
+  });
+}
+
+test("html dir attribute follows the locale", async ({ page }) => {
+  await page.goto("/ka");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+});

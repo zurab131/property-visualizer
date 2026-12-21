@@ -4,7 +4,11 @@
   },
   "common": {
     "language": "Language",
-    "languages": { "ka": "ქართული", "ru": "Русский", "en": "English" },
+    "languages": {
+      "ka": "ქართული",
+      "ru": "Русский",
+      "en": "English"
+    },
     "before": "Before",
     "after": "After",
     "skipToContent": "Skip to content",
@@ -50,9 +54,9 @@
     "sliderHint": "Drag to compare",
     "sliderLabel": "Before and after comparison",
     "stages": {
-      "black": "Black frame",
-      "white": "White frame",
-      "green": "Green frame",
+      "bare_shell": "Black frame",
+      "white_box": "White frame",
+      "pre_finish": "Green frame",
       "finished": "Finished"
     },
     "howTitle": "How it works",

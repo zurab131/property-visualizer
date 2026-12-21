@@ -4,7 +4,11 @@
   },
   "common": {
     "language": "Язык",
-    "languages": { "ka": "ქართული", "ru": "Русский", "en": "English" },
+    "languages": {
+      "ka": "ქართული",
+      "ru": "Русский",
+      "en": "English"
+    },
     "before": "До",
     "after": "После",
     "skipToContent": "Перейти к содержимому",
@@ -50,9 +54,9 @@
     "sliderHint": "Потяните, чтобы сравнить",
     "sliderLabel": "Сравнение до и после",
     "stages": {
-      "black": "Чёрный каркас",
-      "white": "Белый каркас",
-      "green": "Зелёный каркас",
+      "bare_shell": "Чёрный каркас",
+      "white_box": "Белый каркас",
+      "pre_finish": "Зелёный каркас",
       "finished": "Готовый ремонт"
     },
     "howTitle": "Как это работает",

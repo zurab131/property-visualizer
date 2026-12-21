@@ -11,7 +11,7 @@ import { resolveLocale } from "@/lib/locale-params";
 
 const STEPS = ["upload", "choose", "get"] as const;
 const AUDIENCE = ["developers", "agencies", "owners"] as const;
-const STAGES = ["black", "white", "green", "finished"] as const;
+const STAGES = ["bare_shell", "white_box", "pre_finish", "finished"] as const;
 
 const palette = {
   wall: "#e9e4dc",

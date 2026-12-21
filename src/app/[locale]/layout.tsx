@@ -4,7 +4,7 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { CSSProperties } from "react";
 import { brand } from "@/config/brand";
-import { routing } from "@/i18n/routing";
+import { localeDirection, routing } from "@/i18n/routing";
 import { fontVariables } from "@/lib/fonts";
 import "../globals.css";
 
@@ -33,7 +33,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   } as CSSProperties;
 
   return (
-    <html lang={locale} className={`${fontVariables} h-full antialiased`} style={brandStyle}>
+    <html
+      lang={locale}
+      dir={localeDirection[locale]}
+      className={`${fontVariables} h-full antialiased`}
+      style={brandStyle}
+    >
       <body className="flex min-h-full flex-col font-sans">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>

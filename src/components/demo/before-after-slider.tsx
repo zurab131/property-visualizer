@@ -36,7 +36,8 @@ export function BeforeAfterSlider({
   }, [reduceMotion, touched]);
 
   return (
-    <div className={cn("relative isolate overflow-hidden select-none", className)}>
+    // A photo comparison is physical (left = before), so it stays LTR even in RTL locales.
+    <div dir="ltr" className={cn("relative isolate overflow-hidden select-none", className)}>
       <div className="absolute inset-0">{after}</div>
       <div
         className="absolute inset-0"
