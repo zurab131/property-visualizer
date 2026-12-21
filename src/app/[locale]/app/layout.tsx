@@ -1,0 +1,50 @@
+import { getTranslations } from "next-intl/server";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { SkipLink } from "@/components/skip-link";
+import { brand } from "@/config/brand";
+import { Link } from "@/i18n/navigation";
+import { resolveLocale } from "@/lib/locale-params";
+import { signOutAction } from "./actions";
+
+export default async function AppLayout({ children, params }: LayoutProps<"/[locale]/app">) {
+  const locale = await resolveLocale(params);
+  const t = await getTranslations();
+  return (
+    <div className="flex flex-1 flex-col">
+      <SkipLink />
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-6 py-4">
+          <Link href="/app" className="font-serif text-2xl tracking-wide">
+            {brand.logoText}
+          </Link>
+          <nav className="flex gap-5 text-sm text-muted">
+            <Link href="/app" className="hover:text-foreground">
+              {t("app.nav.projects")}
+            </Link>
+            <Link href="/app/team" className="hover:text-foreground">
+              {t("app.nav.team")}
+            </Link>
+            <Link href="/app/account" className="hover:text-foreground">
+              {t("app.nav.account")}
+            </Link>
+          </nav>
+          <div className="ms-auto flex items-center gap-3">
+            <LocaleSwitcher
+              itemClassName="text-muted hover:text-foreground"
+              activeClassName="bg-foreground text-background hover:text-background"
+            />
+            <form action={signOutAction}>
+              <input type="hidden" name="locale" value={locale} />
+              <button type="submit" className="text-sm text-muted hover:text-foreground">
+                {t("auth.signOut")}
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
+        {children}
+      </main>
+    </div>
+  );
+}
