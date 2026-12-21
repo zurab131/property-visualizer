@@ -4,7 +4,11 @@ import { recordAudit } from "@/server/audit";
 import { db } from "@/server/db";
 import { assertCan, type OrgContext } from "@/server/org-context";
 
-export const projectInput = z.object({ name: z.string().trim().min(1).max(120) });
+export const projectKinds = ["development", "single"] as const;
+export const projectInput = z.object({
+  name: z.string().trim().min(1).max(120),
+  kind: z.enum(projectKinds).default("development"),
+});
 
 /**
  * Project data access, always scoped to the caller's organization.
@@ -16,7 +20,11 @@ export function projectRepo(ctx: OrgContext) {
   return {
     list() {
       assertCan(ctx, "project", "read");
-      return db.project.findMany({ where: scope, orderBy: { createdAt: "desc" } });
+      return db.project.findMany({
+        where: scope,
+        orderBy: { createdAt: "desc" },
+        include: { units: { select: { id: true }, take: 1 }, _count: { select: { units: true } } },
+      });
     },
 
     get(id: string) {
@@ -26,8 +34,18 @@ export function projectRepo(ctx: OrgContext) {
 
     async create(input: unknown) {
       assertCan(ctx, "project", "create");
-      const { name } = projectInput.parse(input);
-      const project = await db.project.create({ data: { ...scope, name, createdById: ctx.userId } });
+      const { name, kind } = projectInput.parse(input);
+      // A private owner's "project" is one flat: its unit is created right away.
+      const project = await db.project.create({
+        data: {
+          ...scope,
+          name,
+          kind,
+          createdById: ctx.userId,
+          units: kind === "single" ? { create: { ...scope, name } } : undefined,
+        },
+        include: { units: { select: { id: true } } },
+      });
       await recordAudit({ ...scope, userId: ctx.userId, action: "project.create", target: project.id });
       return project;
     },

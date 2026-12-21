@@ -1,7 +1,7 @@
 "use server";
 
 import { APIError } from "better-auth/api";
-import { revalidatePath } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -11,6 +11,7 @@ import { routing, type Locale } from "@/i18n/routing";
 import { auth } from "@/server/auth";
 import { AccessError, assertCan, requireOrgContext } from "@/server/org-context";
 import { invitableRoles } from "@/server/permissions";
+import { catalogRepo } from "@/server/catalog";
 import { projectRepo } from "@/server/projects";
 
 export type ActionState = { error?: "generic" | "forbidden" | "invalid"; ok?: string } | undefined;
@@ -61,14 +62,51 @@ export async function createOrganizationAction(_: ActionState, form: FormData): 
 }
 
 export async function createProjectAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const locale = localeOf(form);
+  let target: string;
   try {
     const ctx = await requireOrgContext();
-    await projectRepo(ctx).create({ name: form.get("name") });
+    const project = await projectRepo(ctx).create({
+      name: form.get("name"),
+      kind: form.get("kind") ?? undefined,
+    });
+    // A single apartment opens straight in its workspace.
+    target =
+      project.kind === "single" && project.units[0]
+        ? `/${locale}/app/units/${project.units[0].id}`
+        : `/${locale}/app/projects/${project.id}`;
   } catch (error) {
     return fail(error);
   }
-  revalidatePath(`/${localeOf(form)}/app`);
-  return { ok: "created" };
+  redirect(target);
+}
+
+/** Runs a catalog change and refreshes the page it was made on. */
+async function catalogAction(run: (repo: ReturnType<typeof catalogRepo>) => Promise<unknown>) {
+  try {
+    const result = await run(catalogRepo(await requireOrgContext()));
+    if (result === null) return { error: "invalid" } satisfies ActionState;
+  } catch (error) {
+    return fail(error);
+  }
+  refresh();
+  return { ok: "created" } satisfies ActionState;
+}
+
+export async function createBuildingAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return catalogAction((repo) => repo.createBuilding(Object.fromEntries(form)));
+}
+
+export async function createFloorsAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return catalogAction((repo) => repo.createFloors(Object.fromEntries(form)));
+}
+
+export async function createUnitAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return catalogAction((repo) => repo.createUnit(Object.fromEntries(form)));
+}
+
+export async function createRoomAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return catalogAction((repo) => repo.createRoom(Object.fromEntries(form)));
 }
 
 const inviteInput = z.object({

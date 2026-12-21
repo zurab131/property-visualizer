@@ -30,7 +30,9 @@ jobs:
       BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
       BETTER_AUTH_URL: http://localhost:3000
       MAIL_PROVIDER: outbox
+      STORAGE_PROVIDER: local
       ALLOW_MAIL_OUTBOX_VIEW: "1"
+      DISABLE_AUTH_RATE_LIMIT: "1"
       PSEUDO_LOCALES: "1"
     steps:
       - uses: actions/checkout@v4

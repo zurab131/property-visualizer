@@ -92,6 +92,11 @@ model Organization {
   invitations     Invitation[]
   projects        Project[]
   auditLogs       AuditLog[]
+  buildings       Building[]
+  floors          Floor[]
+  units           Unit[]
+  rooms           Room[]
+  assets          Asset[]
 
   @@unique([slug])
   @@map("organization")
@@ -146,13 +151,144 @@ model Project {
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   name           String
+  /// development = residential complex with buildings and floors; single = one unit of a private owner
+  kind           String       @default("development")
   createdById    String?
   createdBy      User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
+  buildings      Building[]
+  units          Unit[]
 
   @@index([organizationId])
   @@map("project")
+}
+
+model Building {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projectId      String
+  project        Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name           String
+  position       Int          @default(0)
+  createdAt      DateTime     @default(now())
+  floors         Floor[]
+  units          Unit[]
+
+  @@index([organizationId, projectId])
+  @@map("building")
+}
+
+model Floor {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  buildingId     String
+  building       Building     @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  /// Floor number as shown to people (can be negative for basements)
+  level          Int
+  createdAt      DateTime     @default(now())
+  units          Unit[]
+
+  @@unique([buildingId, level])
+  @@index([organizationId])
+  @@map("floor")
+}
+
+model Unit {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projectId      String
+  project        Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  buildingId     String?
+  building       Building?    @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  floorId        String?
+  floor          Floor?       @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  name           String
+  /// Area is stored in square metres; shown in m² or ft² per organization setting
+  areaM2         Decimal?     @db.Decimal(8, 2)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  rooms          Room[]
+  assets         Asset[]
+
+  @@index([organizationId, projectId])
+  @@index([floorId])
+  @@map("unit")
+}
+
+model Room {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  unitId         String
+  unit           Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  name           String
+  /// living | bedroom | kitchen | bathroom | hallway | balcony | other
+  type           String       @default("other")
+  position       Int          @default(0)
+  createdAt      DateTime     @default(now())
+  assets         Asset[]
+
+  @@index([organizationId, unitId])
+  @@map("room")
+}
+
+model Asset {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  unitId         String
+  unit           Unit           @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  roomId         String?
+  room           Room?          @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  /// photo | floorplan
+  kind           String
+  /// pending_upload | processing | ready | rejected | failed
+  status         String         @default("pending_upload")
+  /// Machine-readable reason for rejected/failed (translated in the UI)
+  error          String?
+  originalName   String
+  declaredType   String
+  declaredSize   Int
+  /// Detected from file contents, not trusted from the client
+  mimeType       String?
+  size           Int?
+  /// Private original; never served publicly
+  storageKey     String
+  width          Int?
+  height         Int?
+  takenAt        DateTime?
+  /// Whether the original carried GPS coordinates (removed from every derivative)
+  hadGps         Boolean        @default(false)
+  uploadedById   String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  variants       AssetVariant[]
+
+  @@index([organizationId, unitId])
+  @@index([status, createdAt])
+  @@map("asset")
+}
+
+/// Derived files. Always re-encoded without metadata, so safe for public use.
+model AssetVariant {
+  id         String   @id @default(cuid())
+  assetId    String
+  asset      Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  /// display (max 2560 px) | thumb (max 480 px)
+  kind       String
+  storageKey String
+  mimeType   String
+  width      Int
+  height     Int
+  size       Int
+  createdAt  DateTime @default(now())
+
+  @@unique([assetId, kind])
+  @@map("asset_variant")
 }
 
 /// Append-only log of security- and business-relevant actions.

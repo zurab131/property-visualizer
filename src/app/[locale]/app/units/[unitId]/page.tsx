@@ -1,0 +1,65 @@
+import { getTranslations } from "next-intl/server";
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/app/page-skeleton";
+import { UnitWorkspace } from "@/components/workspace/unit-workspace";
+import { Link } from "@/i18n/navigation";
+import { resolveLocale } from "@/lib/locale-params";
+import { assetRepo } from "@/server/assets/service";
+import { catalogRepo } from "@/server/catalog";
+import { AccessError, loadOrgContext } from "@/server/org-context";
+import { requirePageSession } from "@/server/page-session";
+import { can } from "@/server/permissions";
+
+export default function UnitPage({ params }: PageProps<"/[locale]/app/units/[unitId]">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Unit params={params} />
+    </Suspense>
+  );
+}
+
+async function Unit({ params }: { params: Promise<{ locale: string; unitId: string }> }) {
+  const locale = await resolveLocale(params);
+  const { unitId } = await params;
+  const session = await requirePageSession(locale, `/app/units/${unitId}`);
+  let ctx;
+  try {
+    ctx = await loadOrgContext(session.user.id, session.session.activeOrganizationId);
+  } catch (error) {
+    if (error instanceof AccessError) redirect(`/${locale}/app`);
+    throw error;
+  }
+  const unit = await catalogRepo(ctx).unit(unitId);
+  if (!unit) notFound();
+  const assets = await assetRepo(ctx).list(unit.id);
+  const t = await getTranslations("catalog");
+  const single = unit.project.kind === "single";
+
+  return (
+    <div className="flex flex-col gap-6">
+      <nav className="flex flex-wrap items-center gap-2 text-sm text-muted" aria-label="Breadcrumb">
+        <Link href="/app" className="hover:text-foreground">
+          {t("back")}
+        </Link>
+        {!single && (
+          <>
+            <span aria-hidden>/</span>
+            <Link href={`/app/projects/${unit.project.id}`} className="hover:text-foreground">
+              {unit.project.name}
+            </Link>
+            {unit.building && <span>/ {unit.building.name}</span>}
+            {unit.floor && <span>/ {t("floor", { level: unit.floor.level })}</span>}
+          </>
+        )}
+      </nav>
+      <h1 className="font-serif text-4xl font-light">{single ? unit.project.name : unit.name}</h1>
+      <UnitWorkspace
+        unitId={unit.id}
+        rooms={unit.rooms.map(({ id, name, type }) => ({ id, name, type }))}
+        initialAssets={assets}
+        canEdit={can(ctx.role, "project", "update")}
+      />
+    </div>
+  );
+}

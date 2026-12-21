@@ -79,7 +79,9 @@ export const auth = betterAuth({
 
   // Brute-force protection; stored in Postgres so it works across serverless instances.
   rateLimit: {
-    enabled: true,
+    // Automated tests create many accounts from one address. The switch only works together with
+    // the test mail outbox, so a production setup with real mail always keeps the limits.
+    enabled: !(process.env.DISABLE_AUTH_RATE_LIMIT === "1" && process.env.MAIL_PROVIDER === "outbox"),
     storage: "database",
     window: 60,
     max: 100,
