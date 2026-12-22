@@ -31,6 +31,7 @@ const assetSelect = {
   width: true,
   height: true,
   hadGps: true,
+  analysis: true,
   mimeType: true,
   createdAt: true,
 } as const;

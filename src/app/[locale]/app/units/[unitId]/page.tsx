@@ -9,6 +9,8 @@ import { assetRepo } from "@/server/assets/service";
 import { catalogRepo } from "@/server/catalog";
 import { credits } from "@/server/credits";
 import { priceRows } from "@/server/pricing";
+import { getAi } from "@/server/ai";
+import { styleOptions } from "@/server/styles";
 import { AccessError, loadOrgContext } from "@/server/org-context";
 import { requirePageSession } from "@/server/page-session";
 import { can } from "@/server/permissions";
@@ -34,10 +36,11 @@ async function Unit({ params }: { params: Promise<{ locale: string; unitId: stri
   }
   const unit = await catalogRepo(ctx).unit(unitId);
   if (!unit) notFound();
-  const [assets, prices, balance] = await Promise.all([
+  const [assets, prices, balance, styles] = await Promise.all([
     assetRepo(ctx).list(unit.id),
     priceRows("renovation"),
     credits.balance(ctx.organizationId),
+    styleOptions(locale),
   ]);
   const t = await getTranslations("catalog");
   const single = unit.project.kind === "single";
@@ -67,6 +70,8 @@ async function Unit({ params }: { params: Promise<{ locale: string; unitId: stri
         canEdit={can(ctx.role, "project", "update")}
         prices={prices}
         balance={balance}
+        styles={styles}
+        simulated={!getAi().imageEdit.paid}
       />
     </div>
   );

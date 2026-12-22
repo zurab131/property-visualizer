@@ -20,7 +20,8 @@
     "db:deploy": "prisma migrate deploy",
     "vercel-build": "prisma migrate deploy && pnpm build",
     "worker": "tsx --conditions=react-server --tsconfig tsconfig.json src/worker/index.ts",
-    "credits:grant": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/credits-grant.ts"
+    "credits:grant": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/credits-grant.ts",
+    "ai:benchmark": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/ai-benchmark.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1194.0",

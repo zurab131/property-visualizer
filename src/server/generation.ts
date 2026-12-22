@@ -1,7 +1,7 @@
 import "server-only";
 import sharp from "sharp";
 import { z } from "zod";
-import { MAX_VARIANTS, renovationPrice, styles, targetStages } from "@/config/generation";
+import { MAX_VARIANTS, renovationPrice, targetStages } from "@/config/generation";
 import { Prisma } from "@/generated/prisma/client";
 import { getAi, RetryableAiError } from "@/server/ai";
 import { recordAudit } from "@/server/audit";
@@ -13,19 +13,24 @@ import { assertCan, type OrgContext } from "@/server/org-context";
 import { priceRows } from "@/server/pricing";
 import { alertLimitReached, fitsDailyLimit } from "@/server/spend-limit";
 import { getStorage } from "@/server/storage";
+import { logAiUsage } from "@/server/ai-usage";
+import { geometryMinScore, geometryScore } from "@/server/ai/image-metrics";
+import { renovationPrompt } from "@/server/ai/prompts";
+import { styleByKey } from "@/server/styles";
 
 export const renovationInput = z.object({
   assetId: z.string().min(1),
   variants: z.number().int().min(1).max(MAX_VARIANTS),
   hd: z.boolean().default(false),
+  furniture: z.boolean().default(false),
   stage: z.enum(targetStages),
-  style: z.enum(styles),
+  style: z.string().max(60).optional(),
   prompt: z.string().trim().max(500).optional(),
 });
 export type RenovationParams = z.infer<typeof renovationInput>;
 
 export class GenerationError extends Error {
-  constructor(public readonly code: "not_found" | "not_ready") {
+  constructor(public readonly code: "not_found" | "not_ready" | "unknown_style") {
     super(code);
   }
 }
@@ -55,6 +60,10 @@ export function generationRepo(ctx: OrgContext) {
       const asset = await db.asset.findFirst({ where: { ...scope, id: params.assetId } });
       if (!asset) throw new GenerationError("not_found");
       if (asset.status !== "ready" || asset.kind !== "photo") throw new GenerationError("not_ready");
+
+      // Style and furniture only apply to a finished renovation.
+      if (params.stage !== "finished") Object.assign(params, { style: undefined, furniture: false });
+      else if (!params.style || !(await styleByKey(params.style))) throw new GenerationError("unknown_style");
 
       const rows = await priceRows("renovation");
       const price = renovationPrice(rows, params);
@@ -112,7 +121,7 @@ export function generationRepo(ctx: OrgContext) {
 
 export type JobListItem = Awaited<ReturnType<ReturnType<typeof generationRepo>["listForAsset"]>>[number];
 
-type ResultImage = { key: string; width: number; height: number };
+type ResultImage = { key: string; width: number; height: number; geometry: number | null };
 
 async function failAndRefund(jobId: string, error: string) {
   const job = await db.generationJob.update({
@@ -127,9 +136,13 @@ async function failAndRefund(jobId: string, error: string) {
   });
 }
 
+/** One free automatic retry when the result changed the room's structure. */
+const GEOMETRY_ATTEMPTS = 2;
+
 /**
  * Runs one generation job. Safe to call twice: only a "queued" job is claimed.
- * Retries temporary provider failures; any final failure refunds the credits.
+ * Retries temporary provider failures; regenerates once when walls/windows moved;
+ * any final failure refunds the credits. Every provider call is written to the cost log.
  */
 export async function runGenerationJob(jobId: string) {
   const claimed = await db.generationJob.updateMany({
@@ -150,49 +163,96 @@ export async function runGenerationJob(jobId: string) {
   }
 
   const params = renovationInput.parse(job.params);
+  const style = params.style ? await styleByKey(params.style) : null;
+  const analysis = job.asset?.analysis as { roomType?: string } | null;
+  const prompt = renovationPrompt({
+    stage: params.stage,
+    stylePrompt: style?.prompt,
+    furniture: params.furniture,
+    roomType: analysis?.roomType,
+    wishes: params.prompt,
+  });
   const storage = getStorage();
   const provider = getAi().imageEdit;
+  const image = await storage.get(source.storageKey);
+  const minScore = geometryMinScore();
+  let totalCost = 0;
+  let attempts = 0;
 
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    await db.generationJob.update({ where: { id: job.id }, data: { attempts: attempt } });
-    try {
-      const image = await storage.get(source.storageKey);
-      const output = await provider.renovate({ ...params, image });
-      const images: ResultImage[] = [];
-      for (const [i, buffer] of output.images.entries()) {
-        const key = `org/${job.organizationId}/jobs/${job.id}/${i + 1}.jpg`;
-        await storage.put(key, buffer, "image/jpeg");
-        const { width = 0, height = 0 } = await sharp(buffer).metadata();
-        images.push({ key, width, height });
+  for (let geometryAttempt = 1; geometryAttempt <= GEOMETRY_ATTEMPTS; geometryAttempt++) {
+    let output: Awaited<ReturnType<typeof provider.renovate>> | null = null;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS && !output; attempt++) {
+      attempts++;
+      await db.generationJob.update({ where: { id: job.id }, data: { attempts } });
+      const callStarted = Date.now();
+      try {
+        output = await provider.renovate({
+          image,
+          prompt,
+          variants: params.variants,
+          hd: params.hd,
+          aspectRatio: (source.width ?? 4) / (source.height ?? 3),
+        });
+        totalCost += output.costUsd;
+        await logAiUsage("image_edit", output, {
+          organizationId: job.organizationId,
+          jobId: job.id,
+          assetId: job.assetId ?? undefined,
+          durationMs: Date.now() - callStarted,
+        });
+      } catch (error) {
+        const retry = error instanceof RetryableAiError && attempt < MAX_ATTEMPTS;
+        console.error(`generation ${job.id} attempt ${attempt} failed`, error);
+        if (!retry) {
+          await failAndRefund(
+            job.id,
+            error instanceof RetryableAiError ? "provider_unavailable" : "generation_failed",
+          );
+          return { status: "failed" as const };
+        }
+        await new Promise((r) => setTimeout(r, 500 * 2 ** (attempt - 1)));
       }
+    }
+    if (!output) break;
+
+    const scores = await Promise.all(output.images.map((result) => geometryScore(image, result)));
+    const broken = scores.some((score) => score !== null && score < minScore);
+    if (broken && geometryAttempt < GEOMETRY_ATTEMPTS) {
+      console.warn(`generation ${job.id}: geometry changed (${scores.join(", ")}), regenerating`);
+      continue;
+    }
+    if (broken) {
       await db.generationJob.update({
         where: { id: job.id },
-        data: {
-          status: "done",
-          error: null,
-          result: { images },
-          provider: output.provider,
-          model: output.model,
-          providerCostUsd: new Prisma.Decimal(output.costUsd),
-          durationMs: Date.now() - started,
-          finishedAt: new Date(),
-        },
+        data: { providerCostUsd: new Prisma.Decimal(totalCost.toFixed(4)) },
       });
-      return { status: "done" as const };
-    } catch (error) {
-      const retry = error instanceof RetryableAiError && attempt < MAX_ATTEMPTS;
-      console.error(`generation ${job.id} attempt ${attempt} failed`, error);
-      if (retry) {
-        await new Promise((r) => setTimeout(r, 500 * 2 ** (attempt - 1)));
-        continue;
-      }
-      await failAndRefund(
-        job.id,
-        error instanceof RetryableAiError ? "provider_unavailable" : "generation_failed",
-      );
+      await failAndRefund(job.id, "geometry_mismatch");
       return { status: "failed" as const };
     }
+
+    const images: ResultImage[] = [];
+    for (const [i, buffer] of output.images.entries()) {
+      const key = `org/${job.organizationId}/jobs/${job.id}/${i + 1}.jpg`;
+      await storage.put(key, buffer, "image/jpeg");
+      const { width = 0, height = 0 } = await sharp(buffer).metadata();
+      images.push({ key, width, height, geometry: scores[i] ?? null });
+    }
+    await db.generationJob.update({
+      where: { id: job.id },
+      data: {
+        status: "done",
+        error: null,
+        result: { images, prompt },
+        provider: output.provider,
+        model: output.model,
+        providerCostUsd: new Prisma.Decimal(totalCost.toFixed(4)),
+        durationMs: Date.now() - started,
+        finishedAt: new Date(),
+      },
+    });
+    return { status: "done" as const };
   }
+  await failAndRefund(job.id, "generation_failed");
   return { status: "failed" as const };
 }
 

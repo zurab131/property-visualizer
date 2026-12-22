@@ -1,4 +1,4 @@
-import type { Style, TargetStage } from "@/config/generation";
+import type { PhotoIssue, TargetStage } from "@/config/generation";
 
 /** Every provider call reports who did it and what it cost us, for the cost log. */
 export interface AiCallMeta {
@@ -9,26 +9,33 @@ export interface AiCallMeta {
 
 export interface RenovationRequest {
   image: Buffer;
+  /** Public or data URL of the same image, for providers that fetch it */
+  imageUrl?: string;
+  prompt: string;
   variants: number;
   hd: boolean;
-  stage: TargetStage;
-  style: Style;
-  prompt?: string;
+  /** Width / height of the source, to keep the frame */
+  aspectRatio: number;
 }
 
 /** Edits a photo of an empty room into finished interiors. */
 export interface ImageEditProvider {
   readonly name: string;
+  readonly model: string;
   /** Paid providers count towards the daily spend limit. */
   readonly paid: boolean;
-  estimateCostUsd(request: Omit<RenovationRequest, "image">): number;
+  estimateCostUsd(request: { variants: number; hd: boolean }): number;
   renovate(request: RenovationRequest): Promise<AiCallMeta & { images: Buffer[] }>;
 }
 
 export interface RoomAnalysis {
+  /** living | bedroom | kitchen | bathroom | hallway | balcony | other | unknown */
   roomType: string;
-  stage: string;
-  quality: "good" | "dark" | "blurry" | "too_small";
+  /** bare_shell | white_box | pre_finish | finished | unknown */
+  stage: TargetStage | "bare_shell" | "unknown";
+  issues: PhotoIssue[];
+  windows?: number;
+  doors?: number;
 }
 
 /** Understands a room photo (type, finish stage, photo quality). */

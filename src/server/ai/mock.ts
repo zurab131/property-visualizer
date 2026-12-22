@@ -1,5 +1,6 @@
 import "server-only";
 import sharp from "sharp";
+import { photoQuality } from "./image-metrics";
 import type { ImageEditProvider, VisionProvider } from "./types";
 
 const latency = () => Number(process.env.MOCK_AI_LATENCY_MS ?? 600);
@@ -13,6 +14,7 @@ const tints = ["#d9c7a8", "#b7c4b0", "#c9b8b0", "#aab8c4"];
  */
 export const mockImageEdit: ImageEditProvider = {
   name: "mock",
+  model: "mock-renovation-1",
   paid: false,
   estimateCostUsd: () => 0,
   async renovate({ image, variants, hd }) {
@@ -54,19 +56,13 @@ export const mockImageEdit: ImageEditProvider = {
   },
 };
 
+/** Free stand-in for photo analysis: real local quality checks, room type left unknown. */
 export const mockVision: VisionProvider = {
   name: "mock",
   paid: false,
   async analyzeRoom(image) {
-    const stats = await sharp(image).stats();
-    const brightness = stats.channels.slice(0, 3).reduce((s, c) => s + c.mean, 0) / 3;
-    const { width = 0 } = await sharp(image).metadata();
     return {
-      analysis: {
-        roomType: "living",
-        stage: "bare_shell",
-        quality: width < 640 ? "too_small" : brightness < 60 ? "dark" : "good",
-      },
+      analysis: { roomType: "unknown", stage: "unknown", issues: await photoQuality(image) },
       provider: "mock",
       model: "mock-vision-1",
       costUsd: 0,
