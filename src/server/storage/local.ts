@@ -4,7 +4,11 @@ import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
 import type { PresignedRequest, StorageProvider } from "./types";
 
-const root = resolve(process.env.STORAGE_LOCAL_DIR ?? ".data/storage");
+// Not traced into the build: files live outside the bundle.
+const root = resolve(
+  /*turbopackIgnore: true*/ process.cwd(),
+  process.env.STORAGE_LOCAL_DIR ?? ".data/storage",
+);
 
 function secret() {
   const value = process.env.STORAGE_SIGNING_SECRET ?? process.env.BETTER_AUTH_SECRET;
@@ -24,7 +28,7 @@ export function verifyLocal(op: "put" | "get", key: string, expires: number, sig
 }
 
 export function localPath(key: string) {
-  const path = resolve(root, key);
+  const path = resolve(/*turbopackIgnore: true*/ root, key);
   if (!path.startsWith(root + sep)) throw new Error("Invalid storage key");
   return path;
 }

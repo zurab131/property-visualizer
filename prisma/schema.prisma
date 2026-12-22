@@ -97,6 +97,10 @@ model Organization {
   units           Unit[]
   rooms           Room[]
   assets          Asset[]
+  /// Cached sum of CreditLedgerEntry.amount, updated in the same transaction as every entry
+  creditBalance   Int          @default(0)
+  creditEntries   CreditLedgerEntry[]
+  generationJobs  GenerationJob[]
 
   @@unique([slug])
   @@map("organization")
@@ -267,6 +271,7 @@ model Asset {
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   variants       AssetVariant[]
+  generationJobs GenerationJob[]
 
   @@index([organizationId, unitId])
   @@index([status, createdAt])
@@ -318,4 +323,84 @@ model DevMail {
 
   @@index([to, createdAt])
   @@map("dev_mail")
+}
+
+/// Append-only credit journal. Balance = sum(amount). Never updated or deleted, only added to.
+model CreditLedgerEntry {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// grant | purchase | charge | refund | expire | adjust
+  type           String
+  /// Positive adds credits, negative removes them
+  amount         Int
+  /// Balance right after this entry (for statements)
+  balanceAfter   Int
+  jobId          String?
+  paymentId      String?
+  /// Same operation twice (retries, webhooks) is recorded once
+  idempotencyKey String       @unique
+  note           String?
+  createdById    String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@map("credit_ledger_entry")
+}
+
+/// Price list in credits. Changing a price = new rows with a higher version; jobs keep the version they paid.
+model OperationPricing {
+  id        String   @id @default(cuid())
+  operation String
+  /// base | hd | furniture … — components added together by the pricing formula
+  option    String
+  credits   Int
+  version   Int
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([operation, option, version])
+  @@map("operation_pricing")
+}
+
+model GenerationJob {
+  id               String       @id @default(cuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assetId          String?
+  asset            Asset?       @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  operation        String
+  params           Json
+  /// queued | paused | processing | done | failed
+  status           String       @default("queued")
+  error            String?
+  attempts         Int          @default(0)
+  creditsCharged   Int
+  pricingVersion   Int
+  provider         String?
+  model            String?
+  /// Estimated before running (for the daily spend limit), actual after
+  estimatedCostUsd Decimal      @default(0) @db.Decimal(10, 4)
+  providerCostUsd  Decimal?     @db.Decimal(10, 4)
+  paid             Boolean      @default(false)
+  result           Json?
+  durationMs       Int?
+  createdById      String?
+  createdAt        DateTime     @default(now())
+  startedAt        DateTime?
+  finishedAt       DateTime?
+
+  @@index([organizationId, createdAt])
+  @@index([assetId, createdAt])
+  @@index([status, createdAt])
+  @@map("generation_job")
+}
+
+/// Small platform-wide flags (e.g. the day a spend-limit alert was sent).
+model SystemState {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("system_state")
 }

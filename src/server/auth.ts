@@ -10,6 +10,7 @@ import { sendMail } from "@/server/mail";
 import { buildMail, resolveMailLocale } from "@/server/mail/templates";
 import { ac, roles } from "@/server/permissions";
 import { recordAudit } from "@/server/audit";
+import { credits, welcomeCredits } from "@/server/credits";
 import { authFeatures } from "@/server/auth-features";
 import { assertUserCanBeDeleted, deleteSoleMemberOrganizations } from "@/server/account";
 
@@ -154,6 +155,8 @@ export const auth = betterAuth({
       organizationHooks: {
         async afterCreateOrganization({ organization: org, user }) {
           await recordAudit({ organizationId: org.id, userId: user.id, action: "organization.create" });
+          const amount = welcomeCredits();
+          if (amount > 0) await credits.grant(org.id, amount, `org:${org.id}:welcome`, "welcome", user.id);
         },
         async afterCreateInvitation({ invitation, inviter }) {
           await recordAudit({

@@ -4,7 +4,28 @@ import { SkipLink } from "@/components/skip-link";
 import { brand } from "@/config/brand";
 import { Link } from "@/i18n/navigation";
 import { resolveLocale } from "@/lib/locale-params";
+import { Suspense } from "react";
+import { credits } from "@/server/credits";
+import { getSession } from "@/server/org-context";
 import { signOutAction } from "./actions";
+
+/** Current workspace balance; links to the credits page. */
+async function BalanceChip() {
+  const session = await getSession();
+  const orgId = session?.session.activeOrganizationId;
+  if (!orgId) return null;
+  const t = await getTranslations("app");
+  const balance = await credits.balance(orgId);
+  return (
+    <Link
+      href="/app/billing"
+      className="rounded-full border border-border px-3 py-1 text-xs tabular-nums hover:border-accent"
+      data-testid="balance"
+    >
+      {t("balance", { count: balance })}
+    </Link>
+  );
+}
 
 export default async function AppLayout({ children, params }: LayoutProps<"/[locale]/app">) {
   const locale = await resolveLocale(params);
@@ -24,11 +45,17 @@ export default async function AppLayout({ children, params }: LayoutProps<"/[loc
             <Link href="/app/team" className="hover:text-foreground">
               {t("app.nav.team")}
             </Link>
+            <Link href="/app/billing" className="hover:text-foreground">
+              {t("app.nav.billing")}
+            </Link>
             <Link href="/app/account" className="hover:text-foreground">
               {t("app.nav.account")}
             </Link>
           </nav>
           <div className="ms-auto flex items-center gap-3">
+            <Suspense fallback={null}>
+              <BalanceChip />
+            </Suspense>
             <LocaleSwitcher
               itemClassName="text-muted hover:text-foreground"
               activeClassName="bg-foreground text-background hover:text-background"
