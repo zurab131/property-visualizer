@@ -141,7 +141,8 @@
     "nav": {
       "projects": "Projects",
       "team": "Team",
-      "account": "Account"
+      "account": "Account",
+      "billing": "Credits"
     },
     "role": "Your role: {role}",
     "roles": {
@@ -174,7 +175,8 @@
     },
     "errors": {
       "forbidden": "You don't have permission for this action."
-    }
+    },
+    "balance": "{count} cr."
   },
   "team": {
     "title": "Team",
@@ -297,5 +299,71 @@
     "openPdf": "Open PDF",
     "gpsRemoved": "Location removed from shared copies",
     "readOnly": "You can view files; uploading needs edit rights."
+  },
+  "billing": {
+    "title": "Credits",
+    "balance": "Balance",
+    "credits": "{count, plural, one {# credit} other {# credits}}",
+    "history": "History",
+    "noHistory": "No operations yet.",
+    "date": "Date",
+    "operation": "Operation",
+    "amount": "Amount",
+    "after": "Balance",
+    "types": {
+      "grant": "Credited",
+      "purchase": "Purchase",
+      "charge": "Charged",
+      "refund": "Refund",
+      "expire": "Expired",
+      "adjust": "Adjustment"
+    },
+    "notes": {
+      "welcome": "Welcome credits"
+    },
+    "prices": "Prices",
+    "priceRenovation": "Virtual renovation, per variant",
+    "priceHd": "High resolution, extra per variant",
+    "buySoon": "Buying credits will be available soon. Until then, contact us to top up.",
+    "forbidden": "Only owners and admins can see the credit history."
+  },
+  "generation": {
+    "title": "Design variants",
+    "stage": "Target finish",
+    "style": "Style",
+    "variants": "Variants",
+    "hd": "High resolution",
+    "prompt": "Wishes (optional)",
+    "promptPlaceholder": "e.g. light oak floor, dark kitchen, lots of plants",
+    "run": "Generate · {count} cr.",
+    "notEnough": "Not enough credits: {balance} cr. left.",
+    "mockNote": "Test mode: variants are simulated, real AI comes in the next sprint.",
+    "stages": {
+      "white_box": "White box",
+      "pre_finish": "Pre-finish",
+      "finished": "Turnkey finish"
+    },
+    "styles": {
+      "scandinavian": "Scandinavian",
+      "modern": "Modern",
+      "minimal": "Minimalism",
+      "classic": "Classic",
+      "loft": "Loft",
+      "japandi": "Japandi"
+    },
+    "status": {
+      "queued": "Queued",
+      "paused": "Paused — waiting for capacity",
+      "processing": "Generating…",
+      "done": "Ready",
+      "failed": "Failed — credits returned"
+    },
+    "history": "Generated",
+    "original": "Original",
+    "errors": {
+      "insufficient_credits": "Not enough credits.",
+      "not_ready": "The photo is not ready yet.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

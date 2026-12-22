@@ -5,8 +5,10 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from "react"
 import { AddRoomForm } from "@/components/app/catalog-forms";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
+import type { PriceRow } from "@/config/generation";
 import { uploadRules, type AssetKind } from "@/config/uploads";
 import { cn } from "@/lib/utils";
+import { GeneratePanel } from "./generate-panel";
 import { failureCode, runPool, toErrorCode, uploadFile, type UploadErrorCode } from "./upload";
 
 export interface WorkspaceAsset {
@@ -47,11 +49,15 @@ export function UnitWorkspace({
   rooms,
   initialAssets,
   canEdit,
+  prices,
+  balance,
 }: {
   unitId: string;
   rooms: Room[];
   initialAssets: WorkspaceAsset[];
   canEdit: boolean;
+  prices: PriceRow[];
+  balance: number;
 }) {
   const t = useTranslations("workspace");
   const [assets, setAssets] = useState(initialAssets);
@@ -60,6 +66,7 @@ export function UnitWorkspace({
   const [selectedId, setSelectedId] = useState<string | null>(initialAssets[0]?.id ?? null);
   const [dragging, setDragging] = useState(false);
   const [actionError, setActionError] = useState<UploadErrorCode | null>(null);
+  const [preview, setPreview] = useState<{ assetId: string; url: string } | null>(null);
 
   const refresh = useCallback(async () => {
     const res = await fetch(`/api/units/${unitId}/assets`, { cache: "no-store" });
@@ -302,14 +309,28 @@ export function UnitWorkspace({
         )}
       </aside>
 
-      <Canvas
-        asset={selected}
-        rooms={rooms}
-        canEdit={canEdit}
-        error={actionError}
-        onAssignRoom={assignRoom}
-        onRemove={remove}
-      />
+      <div className="flex flex-col gap-6 lg:sticky lg:top-6">
+        <Canvas
+          asset={selected}
+          previewUrl={preview && preview.assetId === selected?.id ? preview.url : null}
+          rooms={rooms}
+          canEdit={canEdit}
+          error={actionError}
+          onAssignRoom={assignRoom}
+          onRemove={remove}
+        />
+        {selected?.kind === "photo" && selected.status === "ready" && (
+          <GeneratePanel
+            key={selected.id}
+            assetId={selected.id}
+            prices={prices}
+            initialBalance={balance}
+            canEdit={canEdit}
+            previewUrl={preview && preview.assetId === selected.id ? preview.url : null}
+            onPreview={(url) => setPreview(url ? { assetId: selected.id, url } : null)}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -376,6 +397,7 @@ function AssetThumb({ asset }: { asset: WorkspaceAsset }) {
 
 function Canvas({
   asset,
+  previewUrl,
   rooms,
   canEdit,
   error,
@@ -383,6 +405,7 @@ function Canvas({
   onRemove,
 }: {
   asset: WorkspaceAsset | null;
+  previewUrl: string | null;
   rooms: Room[];
   canEdit: boolean;
   error: UploadErrorCode | null;
@@ -402,7 +425,7 @@ function Canvas({
     document.fullscreenElement ? document.exitFullscreen() : ref.current?.requestFullscreen();
 
   return (
-    <section className="flex flex-col gap-3 lg:sticky lg:top-6">
+    <section className="flex flex-col gap-3">
       <div
         ref={ref}
         className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-[2px] bg-[#1f1d1a] text-[#ece8df] [&:fullscreen]:aspect-auto"
@@ -412,8 +435,8 @@ function Canvas({
         {asset?.status === "ready" && asset.mimeType !== "application/pdf" && (
           // eslint-disable-next-line @next/next/no-img-element -- private, signed, already resized
           <img
-            key={asset.id}
-            src={fileUrl(asset.id, "display")}
+            key={previewUrl ?? asset.id}
+            src={previewUrl ?? fileUrl(asset.id, "display")}
             alt={asset.originalName}
             className="absolute inset-0 size-full object-contain"
           />
