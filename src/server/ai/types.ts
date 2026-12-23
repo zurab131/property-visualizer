@@ -1,4 +1,5 @@
 import type { PhotoIssue, TargetStage } from "@/config/generation";
+import type { Plan } from "@/lib/floorplan/schema";
 
 /** Every provider call reports who did it and what it cost us, for the cost log. */
 export interface AiCallMeta {
@@ -45,9 +46,17 @@ export interface VisionProvider {
   analyzeRoom(image: Buffer): Promise<AiCallMeta & { analysis: RoomAnalysis }>;
 }
 
+/** Reads a floor plan image into an editable plan (metres; calibrated afterwards if needed). */
+export interface FloorplanParser {
+  readonly name: string;
+  readonly paid: boolean;
+  parse(image: Buffer): Promise<AiCallMeta & { plan: Plan }>;
+}
+
 export interface AiProviders {
   imageEdit: ImageEditProvider;
   vision: VisionProvider;
+  floorplan?: FloorplanParser;
 }
 
 /** A provider failure that is worth retrying (timeouts, rate limits, 5xx). */

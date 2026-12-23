@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { renovationPrice } from "@/config/generation";
 import { falImageEdit } from "@/server/ai/fal";
 import { geminiVision } from "@/server/ai/gemini";
+import { geminiFloorplan } from "@/server/ai/gemini-floorplan";
+import { planSchema } from "@/lib/floorplan/schema";
 import { geometryScore, photoQuality } from "@/server/ai/image-metrics";
 import { mockImageEdit } from "@/server/ai/mock";
 import { renovationPrompt } from "@/server/ai/prompts";
@@ -209,5 +211,51 @@ describe("gemini vision (network mocked)", () => {
     const out = await geminiVision.analyzeRoom(await room());
     expect(out.analysis).toMatchObject({ roomType: "kitchen", stage: "bare_shell", windows: 1, issues: [] });
     expect(out.costUsd).toBeCloseTo((1000 * 1.5 + 100 * 7.5) / 1e6);
+  });
+});
+
+describe("gemini floor plan reading (network mocked)", () => {
+  it("converts pixels to metres by the dimension line and keeps labels", async () => {
+    process.env.GEMINI_API_KEY = "g";
+    const answer = {
+      walls: [
+        { a: { x: 100, y: 100 }, b: { x: 700, y: 100 }, thickness: 30, exterior: true },
+        { a: { x: 400, y: 100 }, b: { x: 400, y: 500 }, thickness: 12, exterior: false },
+      ],
+      openings: [{ wall: 1, kind: "door", a: { x: 400, y: 300 }, b: { x: 400, y: 390 } }],
+      rooms: [
+        {
+          name: "Спальня",
+          type: "bedroom",
+          polygon: [
+            { x: 100, y: 100 },
+            { x: 400, y: 100 },
+            { x: 400, y: 500 },
+            { x: 100, y: 500 },
+          ],
+          labelArea: 12.1,
+        },
+      ],
+      dimension: { a: { x: 100, y: 50 }, b: { x: 700, y: 50 }, metres: 6 },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }],
+          usageMetadata: { promptTokenCount: 1200, candidatesTokenCount: 600 },
+        }),
+      ),
+    );
+    const image = await sharp({ create: { width: 800, height: 600, channels: 3, background: "#fff" } })
+      .png()
+      .toBuffer();
+    const { plan, costUsd } = await geminiFloorplan.parse(image);
+    expect(planSchema.parse(plan)).toBeTruthy();
+    expect(plan.walls[0]).toMatchObject({ a: { x: 0, y: 0 }, b: { x: 6, y: 0 }, thickness: 0.3 });
+    expect(plan.openings[0]).toMatchObject({ wallId: "w2", kind: "door", offset: 2, width: 0.9 });
+    expect(plan.rooms[0]).toMatchObject({ name: "Спальня", type: "bedroom", labelArea: 12.1 });
+    expect(plan.calibration).toEqual({ method: "dimension", reference: 6 });
+    expect(costUsd).toBeGreaterThan(0);
   });
 });

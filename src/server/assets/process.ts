@@ -3,6 +3,7 @@ import exifr from "exifr";
 import { fileTypeFromBuffer } from "file-type";
 import convertHeic from "heic-convert";
 import sharp from "sharp";
+import { renderPdfFirstPage } from "./pdf";
 import { uploadRules, type AssetKind } from "@/config/uploads";
 import { db } from "@/server/db";
 import { getStorage } from "@/server/storage";
@@ -57,21 +58,21 @@ export async function processAsset(assetId: string): Promise<ProcessResult> {
     if (!detected || !rules?.mimeTypes.includes(detected.mime)) return reject("unsupported_type");
     if (original.length > rules.maxBytes) return reject("too_large");
 
-    if (detected.mime === "application/pdf") {
-      // Plans as PDF are kept as they are; rendering to an image comes with plan recognition (sprint 5).
-      await db.asset.update({
-        where: { id: asset.id },
-        data: { status: "ready", mimeType: detected.mime, size: original.length, error: null },
-      });
-      return { status: "ready" };
-    }
-
-    const { hadGps, takenAt } = await readExif(original);
+    const isPdf = detected.mime === "application/pdf";
+    const { hadGps, takenAt } = isPdf ? { hadGps: false, takenAt: null } : await readExif(original);
     const isHeic = detected.mime === "image/heic" || detected.mime === "image/heif";
-    // HEIC orientation is part of the image itself (applied while decoding), not an EXIF flag.
-    const decodable = isHeic
-      ? Buffer.from(await convertHeic({ buffer: original, format: "JPEG", quality: 0.95 }))
-      : original;
+    let decodable: Buffer;
+    try {
+      // PDF plans: the first page becomes the image every other step works with.
+      // HEIC orientation is part of the image itself (applied while decoding), not an EXIF flag.
+      decodable = isPdf
+        ? await renderPdfFirstPage(original)
+        : isHeic
+          ? Buffer.from(await convertHeic({ buffer: original, format: "JPEG", quality: 0.95 }))
+          : original;
+    } catch {
+      return reject("unreadable_image");
+    }
 
     // Encode every variant first (pure image work), then store them.
     let width: number;

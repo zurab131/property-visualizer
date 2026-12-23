@@ -11,6 +11,7 @@ import { credits } from "@/server/credits";
 import { priceRows } from "@/server/pricing";
 import { getAi } from "@/server/ai";
 import { styleOptions } from "@/server/styles";
+import { floorplanPrice, floorplanRepo } from "@/server/floorplan/service";
 import { AccessError, loadOrgContext } from "@/server/org-context";
 import { requirePageSession } from "@/server/page-session";
 import { can } from "@/server/permissions";
@@ -36,13 +37,16 @@ async function Unit({ params }: { params: Promise<{ locale: string; unitId: stri
   }
   const unit = await catalogRepo(ctx).unit(unitId);
   if (!unit) notFound();
-  const [assets, prices, balance, styles] = await Promise.all([
+  const [assets, prices, balance, styles, planPrices, plan] = await Promise.all([
     assetRepo(ctx).list(unit.id),
     priceRows("renovation"),
     credits.balance(ctx.organizationId),
     styleOptions(locale),
+    priceRows("floorplan"),
+    floorplanRepo(ctx).current(unit.id),
   ]);
   const t = await getTranslations("catalog");
+  const tPlan = await getTranslations("floorplan");
   const single = unit.project.kind === "single";
 
   return (
@@ -62,7 +66,16 @@ async function Unit({ params }: { params: Promise<{ locale: string; unitId: stri
           </>
         )}
       </nav>
-      <h1 className="font-serif text-4xl font-light">{single ? unit.project.name : unit.name}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="font-serif text-4xl font-light">{single ? unit.project.name : unit.name}</h1>
+        <Link
+          href={`/app/units/${unit.id}/plan`}
+          className="text-sm underline underline-offset-4"
+          data-testid="plan-link"
+        >
+          {plan.versions.length ? tPlan("openEditor") : tPlan("drawManually")}
+        </Link>
+      </div>
       <UnitWorkspace
         unitId={unit.id}
         rooms={unit.rooms.map(({ id, name, type }) => ({ id, name, type }))}
@@ -72,6 +85,8 @@ async function Unit({ params }: { params: Promise<{ locale: string; unitId: stri
         balance={balance}
         styles={styles}
         simulated={!getAi().imageEdit.paid}
+        planPrice={floorplanPrice(planPrices).credits}
+        hasPlan={plan.versions.length > 0}
       />
     </div>
   );
