@@ -140,6 +140,9 @@
 
 ## Для разработчика
 
+- Бенчмарк в облачной сессии Claude Code: ключ fal хранится как сетевой секрет среды «property-visualizer» (хост `queue.fal.run`) и подставляется прокси. Встроенный `fetch` в Node идёт мимо прокси, поэтому запуск такой: `NODE_USE_ENV_PROXY=1 FAL_KEY=proxy-injected pnpm ai:benchmark --dir <фото> --confirm --max-usd <лимит>`.
+
+
 ```bash
 pnpm install
 pnpm dev            # http://localhost:3000
