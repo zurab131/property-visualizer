@@ -49,7 +49,7 @@ async function run(endpoint: string, input: Record<string, unknown>) {
 
 /** Results come back inline (sync_mode) as data URIs; plain URLs are fetched as a fallback. */
 async function download(url: string) {
-  const inline = /^data:[^;,]+;base64,(.*)$/s.exec(url);
+  const inline = /^data:[^;,]+;base64,([\s\S]*)$/.exec(url);
   if (inline) return Buffer.from(inline[1]!, "base64");
   const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new RetryableAiError(`fal image download ${res.status}`);
