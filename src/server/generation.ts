@@ -121,16 +121,22 @@ export type JobListItem = Awaited<ReturnType<ReturnType<typeof generationRepo>["
 
 type ResultImage = { key: string; width: number; height: number; geometry: number | null };
 
+/** Marks the job failed and refunds it in one transaction, so nobody sees one without the other. */
 async function failAndRefund(jobId: string, error: string) {
-  const job = await db.generationJob.update({
-    where: { id: jobId },
-    data: { status: "failed", error, finishedAt: new Date() },
-  });
-  await credits.refund({
-    organizationId: job.organizationId,
-    amount: job.creditsCharged,
-    jobId: job.id,
-    note: error,
+  await db.$transaction(async (tx) => {
+    const job = await tx.generationJob.update({
+      where: { id: jobId },
+      data: { status: "failed", error, finishedAt: new Date() },
+    });
+    const refunded = await tx.creditLedgerEntry.findUnique({
+      where: { idempotencyKey: `job:${job.id}:refund` },
+      select: { id: true },
+    });
+    if (refunded || job.creditsCharged === 0) return;
+    await credits.refund(
+      { organizationId: job.organizationId, amount: job.creditsCharged, jobId: job.id, note: error },
+      tx,
+    );
   });
 }
 

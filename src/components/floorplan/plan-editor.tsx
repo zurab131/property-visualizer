@@ -38,17 +38,18 @@ export interface VersionView {
   createdAt: string;
 }
 
-type Tool = "select" | "wall" | "door" | "window" | "room";
-type Selection = { kind: "wall" | "opening" | "room"; id: string } | null;
+type Tool = "select" | "wall" | "door" | "window" | "room" | "photo";
+type Selection = { kind: "wall" | "opening" | "room" | "camera"; id: string } | null;
 /** A vertex being dragged: a wall end or a room corner */
 type Drag =
   | { kind: "wall-end"; id: string; end: "a" | "b"; before: Plan }
   | { kind: "room-vertex"; id: string; index: number; before: Plan }
+  | { kind: "camera"; id: string; before: Plan }
   | { kind: "pan"; from: Point; view: View }
   | null;
 type View = { x: number; y: number; scale: number };
 
-const tools: Tool[] = ["select", "wall", "door", "window", "room"];
+const tools: Tool[] = ["select", "wall", "door", "window", "room", "photo"];
 const GRID = 0.05;
 const DEFAULT_WALL = 0.12;
 const origins = ["recognized", "edited", "restored", "manual"] as const;
@@ -63,6 +64,7 @@ export function PlanEditor({
   unitId,
   initialPlan,
   initialVersions,
+  photos = [],
   unitArea,
   backgroundUrl,
   canEdit,
@@ -73,6 +75,8 @@ export function PlanEditor({
   unitArea: number | null;
   backgroundUrl: string | null;
   canEdit: boolean;
+  /** Ready photos of the unit, for camera points */
+  photos?: { id: string; name: string }[];
 }) {
   const t = useTranslations("floorplan");
   const [history, setHistory] = useState<History<Plan>>(() => createHistory(initialPlan ?? emptyPlan()));
@@ -170,6 +174,8 @@ export function PlanEditor({
       });
     } else if (selection.kind === "opening") {
       change({ ...plan, openings: plan.openings.filter((o) => o.id !== selection.id) });
+    } else if (selection.kind === "camera") {
+      change({ ...plan, cameras: (plan.cameras ?? []).filter((c) => c.id !== selection.id) });
     } else {
       change({ ...plan, rooms: plan.rooms.filter((r) => r.id !== selection.id) });
     }
@@ -211,7 +217,7 @@ export function PlanEditor({
         finishRoom();
       } else if (e.key === "Delete" || e.key === "Backspace") {
         removeSelected();
-      } else if (!mod && /^[1-5]$/.test(e.key)) {
+      } else if (!mod && /^[1-6]$/.test(e.key)) {
         setTool(tools[Number(e.key) - 1]!);
         setDraft([]);
       }
@@ -240,11 +246,17 @@ export function PlanEditor({
         setDrag(
           kind === "wall"
             ? { kind: "wall-end", id, end: part as "a" | "b", before: plan }
-            : { kind: "room-vertex", id, index: Number(part), before: plan },
+            : kind === "camera"
+              ? { kind: "camera", id, before: plan }
+              : { kind: "room-vertex", id, index: Number(part), before: plan },
         );
+        if (kind === "camera") setSelection({ kind: "camera", id });
         e.currentTarget.setPointerCapture(e.pointerId);
       } else if (element) {
-        setSelection({ kind: element.dataset.kind as "wall" | "opening" | "room", id: element.dataset.id! });
+        setSelection({
+          kind: element.dataset.kind as "wall" | "opening" | "room" | "camera",
+          id: element.dataset.id!,
+        });
       }
       return;
     }
@@ -285,6 +297,24 @@ export function PlanEditor({
       return;
     }
 
+    if (tool === "photo") {
+      const used = new Set((plan.cameras ?? []).map((c) => c.assetId));
+      const photo = photos.find((ph) => !used.has(ph.id)) ?? photos[0];
+      if (!photo) {
+        setStatus({ tone: "error", text: t("hints.noPhotos") });
+        return;
+      }
+      const id = newId("c");
+      const q = snapPoint(p, { grid: GRID });
+      change({
+        ...plan,
+        cameras: [...(plan.cameras ?? []), { id, assetId: photo.id, x: q.x, y: q.y, angle: 0 }],
+      });
+      setSelection({ kind: "camera", id });
+      setStatus(null);
+      return;
+    }
+
     if (tool === "room") {
       const q = snap(p, draft.at(-1));
       const first = draft[0];
@@ -318,6 +348,16 @@ export function PlanEditor({
         replace(h, {
           ...drag.before,
           walls: drag.before.walls.map((w) => (w.id === drag.id ? { ...w, [drag.end]: q } : w)),
+        }),
+      );
+      return;
+    }
+    if (drag?.kind === "camera") {
+      const q = snapPoint(p, { grid: GRID });
+      setHistory((h) =>
+        replace(h, {
+          ...drag.before,
+          cameras: (drag.before.cameras ?? []).map((c) => (c.id === drag.id ? { ...c, x: q.x, y: q.y } : c)),
         }),
       );
       return;
@@ -425,6 +465,8 @@ export function PlanEditor({
   const selectedOpening =
     selection?.kind === "opening" ? plan.openings.find((o) => o.id === selection.id) : undefined;
   const selectedRoom = selection?.kind === "room" ? plan.rooms.find((r) => r.id === selection.id) : undefined;
+  const selectedCamera =
+    selection?.kind === "camera" ? (plan.cameras ?? []).find((c) => c.id === selection.id) : undefined;
   const total = totalArea(plan);
 
   const gridLines = useMemo(() => {
@@ -708,6 +750,33 @@ export function PlanEditor({
               );
             })}
 
+          {(plan.cameras ?? []).map((c) => {
+            const p = px({ x: c.x, y: c.y });
+            const a = (c.angle * Math.PI) / 180;
+            const selected = selection?.kind === "camera" && selection.id === c.id;
+            return (
+              <g key={c.id} data-kind="camera" data-id={c.id} data-testid={`camera-${c.id}`}>
+                <line
+                  x1={p.x}
+                  y1={p.y}
+                  x2={p.x + Math.cos(a) * 22}
+                  y2={p.y + Math.sin(a) * 22}
+                  className="stroke-accent"
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                />
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={selected ? 9 : 7}
+                  data-handle={canEdit && tool === "select" ? `camera:${c.id}:0` : undefined}
+                  className={cn("fill-accent stroke-surface", canEdit && tool === "select" && "cursor-move")}
+                  strokeWidth={2}
+                />
+              </g>
+            );
+          })}
+
           {draft.length > 0 && cursor && (
             <polyline
               points={[...draft, cursor]
@@ -928,6 +997,50 @@ export function PlanEditor({
                   })}
                 </p>
               )}
+            </div>
+          )}
+          {selectedCamera && (
+            <div className="flex flex-col gap-3" data-testid="camera-props">
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-xs text-muted">{t("fields.photo")}</span>
+                <Select
+                  value={selectedCamera.assetId}
+                  disabled={!canEdit}
+                  data-testid="camera-photo"
+                  onChange={(e) =>
+                    change({
+                      ...plan,
+                      cameras: (plan.cameras ?? []).map((c) =>
+                        c.id === selectedCamera.id ? { ...c, assetId: e.target.value } : c,
+                      ),
+                    })
+                  }
+                >
+                  {photos.map((ph) => (
+                    <option key={ph.id} value={ph.id}>
+                      {ph.name}
+                    </option>
+                  ))}
+                  {!photos.some((ph) => ph.id === selectedCamera.assetId) && (
+                    <option value={selectedCamera.assetId}>{t("fields.missingPhoto")}</option>
+                  )}
+                </Select>
+              </label>
+              <NumberField
+                label={t("fields.direction")}
+                value={selectedCamera.angle}
+                min={-360}
+                max={360}
+                disabled={!canEdit}
+                onCommit={(angle) =>
+                  change({
+                    ...plan,
+                    cameras: (plan.cameras ?? []).map((c) =>
+                      c.id === selectedCamera.id ? { ...c, angle } : c,
+                    ),
+                  })
+                }
+              />
             </div>
           )}
           {canEdit && selection && (
