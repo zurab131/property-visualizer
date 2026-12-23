@@ -129,6 +129,7 @@ describe("fal adapter (network mocked)", () => {
         if (url === "https://queue.fal.run/fal-ai/nano-banana-2/edit") {
           const body = JSON.parse(String(init?.body));
           expect(body.num_images).toBe(2);
+          expect(body.sync_mode).toBe(true);
           expect(body.image_urls[0]).toMatch(/^data:image\/jpeg;base64,/);
           expect((init?.headers as Record<string, string>).Authorization).toBe("Key test-key");
           return Response.json({

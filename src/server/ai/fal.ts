@@ -47,7 +47,10 @@ async function run(endpoint: string, input: Record<string, unknown>) {
   throw new RetryableAiError("fal timed out");
 }
 
+/** Results come back inline (sync_mode) as data URIs; plain URLs are fetched as a fallback. */
 async function download(url: string) {
+  const inline = /^data:[^;,]+;base64,(.*)$/s.exec(url);
+  if (inline) return Buffer.from(inline[1]!, "base64");
   const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new RetryableAiError(`fal image download ${res.status}`);
   return Buffer.from(await res.arrayBuffer());
@@ -95,7 +98,8 @@ export function falImageEdit(modelId: string): ImageEditProvider {
     estimateCostUsd: ({ variants, hd }) => model.cost({ variants, hd, inputMegapixels: typicalInputMp }),
     async renovate({ image, prompt, variants, hd, aspectRatio }) {
       const input = await inputImage(image);
-      const common = { prompt, image_urls: [input.uri], output_format: "jpeg" };
+      // sync_mode: images come back inside the response, so only queue.fal.run must be reachable.
+      const common = { prompt, image_urls: [input.uri], output_format: "jpeg", sync_mode: true };
       const outputs: EditOutput[] = model.multiImage
         ? [
             await run(model.id, {
