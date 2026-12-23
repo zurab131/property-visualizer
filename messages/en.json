@@ -410,7 +410,8 @@
       "wall": "Wall",
       "door": "Door",
       "window": "Window",
-      "room": "Room"
+      "room": "Room",
+      "photo": "Photo"
     },
     "undo": "Undo",
     "redo": "Redo",
@@ -426,7 +427,9 @@
       "window": "Click on a wall to add a window.",
       "room": "Click the room's corners; click the first corner, double-click or press Enter to close it.",
       "clickWall": "Click on a wall.",
-      "readOnly": "View only: you can pan and zoom."
+      "readOnly": "View only: you can pan and zoom.",
+      "photo": "Click where a photo was taken; then choose the photo and its direction.",
+      "noPhotos": "Upload photos of the unit first."
     },
     "canvasLabel": "Floor plan: {rooms} rooms, {walls} walls",
     "totalArea": "Rooms total",
@@ -449,7 +452,10 @@
       "type": "Room type",
       "area": "Area",
       "labelArea": "Area on the plan, m²",
-      "ceilingHeight": "Ceiling height, m"
+      "ceilingHeight": "Ceiling height, m",
+      "photo": "Photo",
+      "missingPhoto": "(deleted photo)",
+      "direction": "Direction, °"
     },
     "roomTypes": {
       "living": "Living room",
@@ -486,6 +492,33 @@
     "savedState": "Saved",
     "saved": "Saved as version #{n}.",
     "restored": "Restored as version #{n}.",
-    "confirmRestore": "Unsaved changes will be lost. Restore this version?"
+    "confirmRestore": "Unsaved changes will be lost. Restore this version?",
+    "open3d": "Open 3D"
+  },
+  "viewer": {
+    "title": "3D model",
+    "editPlan": "Edit plan",
+    "noPlan": "There is no plan yet. Recognize or draw it in the plan editor, then the 3D model appears here.",
+    "loading": "Building the 3D model…",
+    "canvasLabel": "3D model of the unit: {rooms} rooms",
+    "modes": {
+      "dollhouse": "Dollhouse",
+      "walk": "Walk"
+    },
+    "hints": {
+      "dollhouse": "Drag to rotate, scroll or pinch to zoom. Click a room to walk in it.",
+      "walk": "W A S D or arrows to walk, drag to look around, click or tap the floor to go there.",
+      "walkTouch": "Drag to look around, hold ▲ ▼ to walk, tap the floor to go there."
+    },
+    "forward": "Forward",
+    "back": "Back",
+    "fullscreen": "Full screen",
+    "stage": "Finish stage",
+    "style": "Style",
+    "furniture": "Furniture",
+    "noRoomTypes": "Set room types in the plan editor (bedroom, kitchen…) to place furniture.",
+    "noRenovation": "no renovation yet",
+    "close": "Close",
+    "photos": "Photos"
   }
 }

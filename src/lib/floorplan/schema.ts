@@ -32,6 +32,10 @@ export const planSchema = z.object({
         kind: z.enum(openingKinds),
         offset: z.number().min(0),
         width: z.number().min(0.3).max(6),
+        /** Opening height, m (door default 2.1, window 1.4) */
+        height: z.number().min(0.3).max(5).optional(),
+        /** Window sill height above the floor, m (default 0.9) */
+        sill: z.number().min(0).max(3).optional(),
       }),
     )
     .max(300),
@@ -47,6 +51,20 @@ export const planSchema = z.object({
       }),
     )
     .max(100),
+  /** Spots where a photo was taken: clicking one in 3D opens the photo and its renovation */
+  cameras: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(40),
+        assetId: z.string().min(1).max(40),
+        x: z.number().finite(),
+        y: z.number().finite(),
+        /** Viewing direction in degrees, 0 = +x, clockwise on screen */
+        angle: z.number().min(-360).max(360).default(0),
+      }),
+    )
+    .max(200)
+    .optional(),
   /** How the source image maps to metres: metres = (pixel - origin) / pixelsPerMetre */
   source: z
     .object({
@@ -72,6 +90,7 @@ export type Wall = Plan["walls"][number];
 export type Opening = Plan["openings"][number];
 export type Room = Plan["rooms"][number];
 export type RoomType = (typeof roomTypes)[number];
+export type CameraPoint = NonNullable<Plan["cameras"]>[number];
 export type OpeningKind = (typeof openingKinds)[number];
 
 export const emptyPlan = (): Plan => ({ version: 1, ceilingHeight: 2.7, walls: [], openings: [], rooms: [] });

@@ -68,13 +68,24 @@ async function Unit({ params }: { params: Promise<{ locale: string; unitId: stri
       </nav>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="font-serif text-4xl font-light">{single ? unit.project.name : unit.name}</h1>
-        <Link
-          href={`/app/units/${unit.id}/plan`}
-          className="text-sm underline underline-offset-4"
-          data-testid="plan-link"
-        >
-          {plan.versions.length ? tPlan("openEditor") : tPlan("drawManually")}
-        </Link>
+        <div className="flex items-center gap-4 text-sm">
+          <Link
+            href={`/app/units/${unit.id}/plan`}
+            className="underline underline-offset-4"
+            data-testid="plan-link"
+          >
+            {plan.versions.length ? tPlan("openEditor") : tPlan("drawManually")}
+          </Link>
+          {plan.plan && plan.plan.walls.length > 0 && (
+            <Link
+              href={`/app/units/${unit.id}/3d`}
+              className="rounded-full bg-accent px-4 py-2 text-accent-foreground"
+              data-testid="open-3d"
+            >
+              {tPlan("open3d")}
+            </Link>
+          )}
+        </div>
       </div>
       <UnitWorkspace
         unitId={unit.id}
