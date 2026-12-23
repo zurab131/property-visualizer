@@ -272,6 +272,9 @@ model Asset {
   updatedAt      DateTime       @updatedAt
   variants       AssetVariant[]
   generationJobs GenerationJob[]
+  /// Photo analysis (room type, stage, quality) from the vision provider
+  analysis       Json?
+  analyzedAt     DateTime?
 
   @@index([organizationId, unitId])
   @@index([status, createdAt])
@@ -403,4 +406,40 @@ model SystemState {
   updatedAt DateTime @updatedAt
 
   @@map("system_state")
+}
+
+/// One row per paid or free AI call: the cost log behind the daily spend limit and margins.
+model AiUsage {
+  id             String   @id @default(cuid())
+  organizationId String?
+  /// vision | image_edit | benchmark
+  kind           String
+  provider       String
+  model          String
+  costUsd        Decimal  @db.Decimal(10, 4)
+  jobId          String?
+  assetId        String?
+  durationMs     Int?
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([organizationId, createdAt])
+  @@map("ai_usage")
+}
+
+/// Finish styles offered for renovation. Names per locale; prompt is the instruction for the model.
+model StylePreset {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  /// { "en": "...", "ru": "...", "ka": "..." }
+  names     Json
+  prompt    String
+  /// Two or three hex colours for the style card
+  swatches  String[]
+  position  Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("style_preset")
 }

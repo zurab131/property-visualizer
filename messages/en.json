@@ -337,19 +337,11 @@
     "promptPlaceholder": "e.g. light oak floor, dark kitchen, lots of plants",
     "run": "Generate · {count} cr.",
     "notEnough": "Not enough credits: {balance} cr. left.",
-    "mockNote": "Test mode: variants are simulated, real AI comes in the next sprint.",
+    "mockNote": "Test mode: variants are simulated until a real AI model is switched on.",
     "stages": {
       "white_box": "White box",
       "pre_finish": "Pre-finish",
       "finished": "Turnkey finish"
-    },
-    "styles": {
-      "scandinavian": "Scandinavian",
-      "modern": "Modern",
-      "minimal": "Minimalism",
-      "classic": "Classic",
-      "loft": "Loft",
-      "japandi": "Japandi"
     },
     "status": {
       "queued": "Queued",
@@ -363,7 +355,32 @@
     "errors": {
       "insufficient_credits": "Not enough credits.",
       "not_ready": "The photo is not ready yet.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "unknown_style": "Choose a style."
+    },
+    "furniture": "With furniture",
+    "balanceAfter": "{balance} cr. will remain",
+    "before": "Before",
+    "after": "After",
+    "compare": "Before and after",
+    "download": "Download",
+    "wizard": {
+      "title": "How it works",
+      "step1": "Pick the finish you want to show: white box, pre-finish or turnkey.",
+      "step2": "For a turnkey finish choose a style and whether to add furniture.",
+      "step3": "Press Generate. Variants appear in under a minute; compare them with the original using the slider.",
+      "dismiss": "Got it"
+    },
+    "issues": {
+      "title": "This photo may give a weak result",
+      "dark": "The photo is dark — shoot in daylight or with lights on.",
+      "blurry": "The photo looks blurry — hold the phone still.",
+      "too_small": "The photo is small — upload the original from the camera.",
+      "not_a_room": "This does not look like a room interior."
+    },
+    "failure": {
+      "geometry_mismatch": "the room's shape changed",
+      "provider_unavailable": "the service is unavailable"
     }
   }
 }

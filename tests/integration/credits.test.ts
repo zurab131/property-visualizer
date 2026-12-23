@@ -185,6 +185,7 @@ describe.skipIf(!hasDb)("generation jobs", () => {
     process.env.AI_DAILY_LIMIT_USD = "1000000";
     // Use a fresh "today": clear paid jobs left by other tests.
     await db.generationJob.deleteMany({ where: { paid: true } });
+    await db.aiUsage.deleteMany({ where: { costUsd: { gt: 0 } } });
     await db.systemState.deleteMany({ where: { key: "ai_limit_alert" } });
     const { ctx } = await orgWith(100);
     const assetId = await readyPhoto(ctx);
@@ -228,6 +229,7 @@ describe.skipIf(!hasDb)("generation jobs", () => {
         2,
     );
     await db.generationJob.deleteMany({ where: { paid: true } });
+    await db.aiUsage.deleteMany({ where: { costUsd: { gt: 0 } } });
   });
 
   it("other organizations cannot start jobs on someone else's photo", async () => {

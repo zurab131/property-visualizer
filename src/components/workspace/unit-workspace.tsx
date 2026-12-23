@@ -5,9 +5,10 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from "react"
 import { AddRoomForm } from "@/components/app/catalog-forms";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
-import type { PriceRow } from "@/config/generation";
+import type { PriceRow, StyleOption } from "@/config/generation";
 import { uploadRules, type AssetKind } from "@/config/uploads";
 import { cn } from "@/lib/utils";
+import { CompareView } from "./compare-view";
 import { GeneratePanel } from "./generate-panel";
 import { failureCode, runPool, toErrorCode, uploadFile, type UploadErrorCode } from "./upload";
 
@@ -22,6 +23,7 @@ export interface WorkspaceAsset {
   height: number | null;
   hadGps: boolean;
   mimeType: string | null;
+  analysis?: unknown;
 }
 
 interface Room {
@@ -51,6 +53,8 @@ export function UnitWorkspace({
   canEdit,
   prices,
   balance,
+  styles,
+  simulated,
 }: {
   unitId: string;
   rooms: Room[];
@@ -58,6 +62,8 @@ export function UnitWorkspace({
   canEdit: boolean;
   prices: PriceRow[];
   balance: number;
+  styles: StyleOption[];
+  simulated: boolean;
 }) {
   const t = useTranslations("workspace");
   const [assets, setAssets] = useState(initialAssets);
@@ -324,6 +330,8 @@ export function UnitWorkspace({
             key={selected.id}
             assetId={selected.id}
             prices={prices}
+            styles={styles}
+            simulated={simulated}
             initialBalance={balance}
             canEdit={canEdit}
             previewUrl={preview && preview.assetId === selected.id ? preview.url : null}
@@ -432,15 +440,24 @@ function Canvas({
         data-testid="canvas"
       >
         {!asset && <p className="px-6 text-center text-sm opacity-70">{t("select")}</p>}
-        {asset?.status === "ready" && asset.mimeType !== "application/pdf" && (
-          // eslint-disable-next-line @next/next/no-img-element -- private, signed, already resized
-          <img
-            key={previewUrl ?? asset.id}
-            src={previewUrl ?? fileUrl(asset.id, "display")}
-            alt={asset.originalName}
-            className="absolute inset-0 size-full object-contain"
-          />
-        )}
+        {asset?.status === "ready" &&
+          asset.mimeType !== "application/pdf" &&
+          (previewUrl ? (
+            <CompareView
+              key={previewUrl}
+              before={fileUrl(asset.id, "display")}
+              after={previewUrl}
+              alt={asset.originalName}
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- private, signed, already resized
+            <img
+              key={asset.id}
+              src={fileUrl(asset.id, "display")}
+              alt={asset.originalName}
+              className="absolute inset-0 size-full object-contain"
+            />
+          ))}
         {asset?.status === "ready" && asset.mimeType === "application/pdf" && (
           <a href={fileUrl(asset.id, "original")} className="underline underline-offset-4">
             {t("openPdf")}

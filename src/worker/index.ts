@@ -9,6 +9,7 @@ import { jobNames, type JobName } from "@/server/jobs/names";
 
 const concurrency: Partial<Record<JobName, number>> = {
   [jobNames.processAsset]: 4,
+  [jobNames.analyzeAsset]: 4,
   [jobNames.runGeneration]: 2,
 };
 

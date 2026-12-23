@@ -12,20 +12,17 @@ function startOfUtcDay(now = new Date()) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
-/** Spent today (actual cost of finished paid jobs) plus reserved (estimates of queued/running ones). */
+/** Spent today (every logged AI call) plus reserved (estimates of queued/running paid jobs). */
 export async function spendToday() {
   const since = startOfUtcDay();
-  const [finished, reserved] = await Promise.all([
-    db.generationJob.aggregate({
-      where: { paid: true, finishedAt: { gte: since } },
-      _sum: { providerCostUsd: true },
-    }),
+  const [spent, reserved] = await Promise.all([
+    db.aiUsage.aggregate({ where: { createdAt: { gte: since } }, _sum: { costUsd: true } }),
     db.generationJob.aggregate({
       where: { paid: true, status: { in: ["queued", "processing"] } },
       _sum: { estimatedCostUsd: true },
     }),
   ]);
-  return Number(finished._sum.providerCostUsd ?? 0) + Number(reserved._sum.estimatedCostUsd ?? 0);
+  return Number(spent._sum.costUsd ?? 0) + Number(reserved._sum.estimatedCostUsd ?? 0);
 }
 
 export async function fitsDailyLimit(estimateUsd: number) {
