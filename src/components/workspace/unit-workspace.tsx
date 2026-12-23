@@ -10,6 +10,7 @@ import { uploadRules, type AssetKind } from "@/config/uploads";
 import { cn } from "@/lib/utils";
 import { CompareView } from "./compare-view";
 import { GeneratePanel } from "./generate-panel";
+import { PlanPanel } from "./plan-panel";
 import { failureCode, runPool, toErrorCode, uploadFile, type UploadErrorCode } from "./upload";
 
 export interface WorkspaceAsset {
@@ -55,9 +56,13 @@ export function UnitWorkspace({
   balance,
   styles,
   simulated,
+  planPrice,
+  hasPlan,
 }: {
   unitId: string;
   rooms: Room[];
+  planPrice: number;
+  hasPlan: boolean;
   initialAssets: WorkspaceAsset[];
   canEdit: boolean;
   prices: PriceRow[];
@@ -338,6 +343,17 @@ export function UnitWorkspace({
             onPreview={(url) => setPreview(url ? { assetId: selected.id, url } : null)}
           />
         )}
+        {selected?.kind === "floorplan" && selected.status === "ready" && (
+          <PlanPanel
+            key={selected.id}
+            unitId={unitId}
+            assetId={selected.id}
+            price={planPrice}
+            initialBalance={balance}
+            canEdit={canEdit}
+            hasPlan={hasPlan}
+          />
+        )}
       </div>
     </div>
   );
@@ -381,9 +397,12 @@ function FilePicker({
   );
 }
 
+/** PDFs uploaded before plans were rendered to images have no preview. */
+const unrenderedPdf = (asset: WorkspaceAsset) => asset.mimeType === "application/pdf" && !asset.width;
+
 function AssetThumb({ asset }: { asset: WorkspaceAsset }) {
   const t = useTranslations("workspace");
-  if (asset.status === "ready" && asset.mimeType === "application/pdf") {
+  if (asset.status === "ready" && unrenderedPdf(asset)) {
     return <span className="grid size-full place-items-center text-xs font-medium text-muted">PDF</span>;
   }
   if (asset.status === "ready") {
@@ -441,7 +460,7 @@ function Canvas({
       >
         {!asset && <p className="px-6 text-center text-sm opacity-70">{t("select")}</p>}
         {asset?.status === "ready" &&
-          asset.mimeType !== "application/pdf" &&
+          !unrenderedPdf(asset) &&
           (previewUrl ? (
             <CompareView
               key={previewUrl}
@@ -459,7 +478,14 @@ function Canvas({
             />
           ))}
         {asset?.status === "ready" && asset.mimeType === "application/pdf" && (
-          <a href={fileUrl(asset.id, "original")} className="underline underline-offset-4">
+          <a
+            href={fileUrl(asset.id, "original")}
+            className={
+              unrenderedPdf(asset)
+                ? "underline underline-offset-4"
+                : "absolute start-3 top-3 rounded-full bg-black/40 px-3 py-1 text-xs backdrop-blur hover:bg-black/60"
+            }
+          >
             {t("openPdf")}
           </a>
         )}

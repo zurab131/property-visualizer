@@ -17,6 +17,8 @@ import { logAiUsage } from "@/server/ai-usage";
 import { geometryMinScore, geometryScore } from "@/server/ai/image-metrics";
 import { renovationPrompt } from "@/server/ai/prompts";
 import { styleByKey } from "@/server/styles";
+import { runFloorplanJob } from "@/server/floorplan/service";
+import { GenerationError } from "@/server/generation-error";
 
 export const renovationInput = z.object({
   assetId: z.string().min(1),
@@ -29,11 +31,7 @@ export const renovationInput = z.object({
 });
 export type RenovationParams = z.infer<typeof renovationInput>;
 
-export class GenerationError extends Error {
-  constructor(public readonly code: "not_found" | "not_ready" | "unknown_style") {
-    super(code);
-  }
-}
+export { GenerationError };
 
 const MAX_ATTEMPTS = 3;
 
@@ -156,6 +154,38 @@ export async function runGenerationJob(jobId: string) {
     include: { asset: { include: { variants: true } } },
   });
   const started = Date.now();
+
+  if (job.operation === "floorplan") {
+    const outcome = await runFloorplanJob(job);
+    const cost = outcome.output?.costUsd ?? 0;
+    if ("error" in outcome && outcome.error) {
+      await db.generationJob.update({
+        where: { id: job.id },
+        data: { attempts: 1, providerCostUsd: new Prisma.Decimal(cost.toFixed(4)) },
+      });
+      await failAndRefund(job.id, outcome.error);
+      return { status: "failed" as const };
+    }
+    await db.generationJob.update({
+      where: { id: job.id },
+      data: {
+        status: "done",
+        attempts: 1,
+        error: null,
+        result: {
+          versionId: outcome.version!.id,
+          rooms: outcome.plan!.rooms.length,
+          walls: outcome.plan!.walls.length,
+        },
+        provider: outcome.output!.provider,
+        model: outcome.output!.model,
+        providerCostUsd: new Prisma.Decimal(cost.toFixed(4)),
+        durationMs: Date.now() - started,
+        finishedAt: new Date(),
+      },
+    });
+    return { status: "done" as const };
+  }
   const source = job.asset?.variants.find((v) => v.kind === "display");
   if (!source) {
     await failAndRefund(job.id, "source_missing");

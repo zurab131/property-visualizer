@@ -382,5 +382,110 @@
       "geometry_mismatch": "the room's shape changed",
       "provider_unavailable": "the service is unavailable"
     }
+  },
+  "floorplan": {
+    "title": "Floor plan",
+    "balance": "Balance: {credits} cr.",
+    "intro": "Turn the plan into an editable drawing: walls, doors, windows and rooms with areas. Check it against the plan and fix what is off.",
+    "recognize": "Recognize plan · {credits} cr.",
+    "recognizeAgain": "Recognize again · {credits} cr.",
+    "recognizing": "Recognizing the plan…",
+    "openEditor": "Open plan editor",
+    "drawManually": "Draw plan manually",
+    "failure": {
+      "plan_not_recognized": "No walls found on this file. Draw the plan manually; credits were refunded.",
+      "provider_unavailable": "The service is busy. Credits were refunded; try again later.",
+      "source_missing": "The file is not available. Credits were refunded.",
+      "generic": "Recognition failed. Credits were refunded."
+    },
+    "errors": {
+      "insufficient_credits": "Not enough credits.",
+      "generic": "Something went wrong. Try again.",
+      "save": "Could not save the plan. Check your connection and try again."
+    },
+    "editorTitle": "Plan editor",
+    "toolbar": "Drawing tools",
+    "tools": {
+      "select": "Select",
+      "wall": "Wall",
+      "door": "Door",
+      "window": "Window",
+      "room": "Room"
+    },
+    "undo": "Undo",
+    "redo": "Redo",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit",
+    "grid": "Grid",
+    "background": "Original plan",
+    "hints": {
+      "select": "Click an element to edit it; drag the handles to move corners. Drag empty space to pan, scroll to zoom.",
+      "wall": "Click to start a wall, click again to end it. Esc stops drawing.",
+      "door": "Click on a wall to add a door.",
+      "window": "Click on a wall to add a window.",
+      "room": "Click the room's corners; click the first corner, double-click or press Enter to close it.",
+      "clickWall": "Click on a wall.",
+      "readOnly": "View only: you can pan and zoom."
+    },
+    "canvasLabel": "Floor plan: {rooms} rooms, {walls} walls",
+    "totalArea": "Rooms total",
+    "unitArea": "unit area {area} m²",
+    "counts": "{walls} walls · {openings} openings · {rooms} rooms",
+    "discrepancies": "{n, plural, one {# room differs} other {# rooms differ}} from the plan by more than 3%",
+    "discrepancy": "Differs from the area on the plan by {diff}%",
+    "properties": "Properties",
+    "nothingSelected": "Select a wall, opening or room.",
+    "delete": "Delete",
+    "newRoom": "Room {n}",
+    "fields": {
+      "length": "Length, m",
+      "thickness": "Thickness, m",
+      "exterior": "Exterior wall",
+      "kind": "Type",
+      "width": "Width, m",
+      "offset": "From wall start, m",
+      "name": "Name",
+      "type": "Room type",
+      "area": "Area",
+      "labelArea": "Area on the plan, m²",
+      "ceilingHeight": "Ceiling height, m"
+    },
+    "roomTypes": {
+      "living": "Living room",
+      "bedroom": "Bedroom",
+      "kitchen": "Kitchen",
+      "bathroom": "Bathroom",
+      "hallway": "Hallway",
+      "balcony": "Balcony",
+      "other": "Other"
+    },
+    "planSettings": "Plan",
+    "calibration": {
+      "title": "Scale",
+      "hint": "Set the real size: the unit's total area, or the real length of the selected wall.",
+      "totalArea": "Total area, m²",
+      "wallLength": "Selected wall length, m",
+      "selectWall": "select a wall",
+      "apply": "Apply"
+    },
+    "versions": {
+      "title": "Versions",
+      "note": "Note (optional)",
+      "current": "current",
+      "restore": "Restore",
+      "empty": "Not saved yet.",
+      "origin": {
+        "recognized": "recognized",
+        "edited": "edited",
+        "restored": "restored",
+        "manual": "drawn"
+      }
+    },
+    "save": "Save version",
+    "savedState": "Saved",
+    "saved": "Saved as version #{n}.",
+    "restored": "Restored as version #{n}.",
+    "confirmRestore": "Unsaved changes will be lost. Restore this version?"
   }
 }

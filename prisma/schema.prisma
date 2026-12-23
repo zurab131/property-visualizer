@@ -78,7 +78,7 @@ model Verification {
 }
 
 model Organization {
-  id              String       @id
+  id              String              @id
   name            String
   slug            String
   logo            String?
@@ -86,7 +86,7 @@ model Organization {
   metadata        String?
   country         String
   billingCurrency String
-  areaUnit        String?      @default("m2")
+  areaUnit        String?             @default("m2")
   defaultLocale   String?
   members         Member[]
   invitations     Invitation[]
@@ -98,9 +98,10 @@ model Organization {
   rooms           Room[]
   assets          Asset[]
   /// Cached sum of CreditLedgerEntry.amount, updated in the same transaction as every entry
-  creditBalance   Int          @default(0)
+  creditBalance   Int                 @default(0)
   creditEntries   CreditLedgerEntry[]
   generationJobs  GenerationJob[]
+  floorPlans      FloorPlanVersion[]
 
   @@unique([slug])
   @@map("organization")
@@ -201,22 +202,23 @@ model Floor {
 }
 
 model Unit {
-  id             String       @id @default(cuid())
+  id             String             @id @default(cuid())
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   projectId      String
-  project        Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project        Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
   buildingId     String?
-  building       Building?    @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  building       Building?          @relation(fields: [buildingId], references: [id], onDelete: Cascade)
   floorId        String?
-  floor          Floor?       @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  floor          Floor?             @relation(fields: [floorId], references: [id], onDelete: Cascade)
   name           String
   /// Area is stored in square metres; shown in m² or ft² per organization setting
-  areaM2         Decimal?     @db.Decimal(8, 2)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  areaM2         Decimal?           @db.Decimal(8, 2)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
   rooms          Room[]
   assets         Asset[]
+  floorPlans     FloorPlanVersion[]
 
   @@index([organizationId, projectId])
   @@index([floorId])
@@ -241,17 +243,17 @@ model Room {
 }
 
 model Asset {
-  id             String         @id @default(cuid())
+  id             String          @id @default(cuid())
   organizationId String
-  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   unitId         String
-  unit           Unit           @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  unit           Unit            @relation(fields: [unitId], references: [id], onDelete: Cascade)
   roomId         String?
-  room           Room?          @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  room           Room?           @relation(fields: [roomId], references: [id], onDelete: SetNull)
   /// photo | floorplan
   kind           String
   /// pending_upload | processing | ready | rejected | failed
-  status         String         @default("pending_upload")
+  status         String          @default("pending_upload")
   /// Machine-readable reason for rejected/failed (translated in the UI)
   error          String?
   originalName   String
@@ -266,10 +268,10 @@ model Asset {
   height         Int?
   takenAt        DateTime?
   /// Whether the original carried GPS coordinates (removed from every derivative)
-  hadGps         Boolean        @default(false)
+  hadGps         Boolean         @default(false)
   uploadedById   String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
   variants       AssetVariant[]
   generationJobs GenerationJob[]
   /// Photo analysis (room type, stage, quality) from the vision provider
@@ -442,4 +444,29 @@ model StylePreset {
   updatedAt DateTime @updatedAt
 
   @@map("style_preset")
+}
+
+/**
+ * Every saved state of a unit's floor plan (recognized or edited). The newest is current.
+ */
+model FloorPlanVersion {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  unitId         String
+  unit           Unit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  number         Int
+  /// Plan JSON (src/lib/floorplan/schema.ts), metres
+  data           Json
+  /// recognized | edited | restored | manual
+  origin         String
+  sourceAssetId  String?
+  jobId          String?
+  note           String?
+  createdById    String?
+  createdAt      DateTime     @default(now())
+
+  @@unique([unitId, number])
+  @@index([organizationId])
+  @@map("floor_plan_version")
 }
