@@ -15,7 +15,15 @@ import { Alert, Field, Input, Select } from "@/components/ui/field";
 export function ActionError({ state }: { state: ActionState }) {
   const t = useTranslations();
   if (!state?.error) return null;
-  return <Alert>{state.error === "forbidden" ? t("app.errors.forbidden") : t("auth.errors.generic")}</Alert>;
+  return (
+    <Alert>
+      {state.error === "forbidden"
+        ? t("app.errors.forbidden")
+        : state.error === "seats"
+          ? t("app.errors.seats")
+          : t("auth.errors.generic")}
+    </Alert>
+  );
 }
 
 export function LocaleInput() {

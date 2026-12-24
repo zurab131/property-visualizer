@@ -34,6 +34,9 @@ jobs:
       ALLOW_MAIL_OUTBOX_VIEW: "1"
       DISABLE_AUTH_RATE_LIMIT: "1"
       PSEUDO_LOCALES: "1"
+      # Test payments (no merchant accounts in CI) and the e2e platform admin.
+      PAYMENTS_MOCK: "1"
+      ADMIN_EMAIL: e2e-admin@example.test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

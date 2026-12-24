@@ -106,6 +106,11 @@
       "phone": "Phone",
       "variant": "Finish",
       "comment": "Comment"
+    },
+    "invoice": {
+      "subject": "Invoice {number}: {amount}",
+      "body": "{organization}: {description}. Amount {amount}, due {due}. Pay online on the Credits page or by bank transfer with the invoice number.",
+      "action": "Open invoices"
     }
   },
   "auth": {
@@ -152,7 +157,8 @@
       "team": "Team",
       "account": "Account",
       "billing": "Credits",
-      "leads": "Requests"
+      "leads": "Requests",
+      "admin": "Admin"
     },
     "role": "Your role: {role}",
     "roles": {
@@ -184,7 +190,8 @@
       "units": "{count, plural, =0 {no units} one {# unit} other {# units}}"
     },
     "errors": {
-      "forbidden": "You don't have permission for this action."
+      "forbidden": "You don't have permission for this action.",
+      "seats": "All team seats of your plan are taken. Remove a member or choose a bigger plan in Credits."
     },
     "balance": "{count} cr."
   },
@@ -334,8 +341,81 @@
     "prices": "Prices",
     "priceRenovation": "Virtual renovation, per variant",
     "priceHd": "High resolution, extra per variant",
-    "buySoon": "Buying credits will be available soon. Until then, contact us to top up.",
-    "forbidden": "Only owners and admins can see the credit history."
+    "forbidden": "Only owners and admins can see the credit history.",
+    "plan": "Plan",
+    "currency": "Currency",
+    "paidNotice": "Thank you! The payment is being confirmed; credits appear here within a minute.",
+    "failedNotice": "The payment did not go through. Nothing was charged.",
+    "usage": {
+      "tours": "Published tours: {used} of {limit}",
+      "seats": "Team seats: {used} of {limit}"
+    },
+    "features": {
+      "watermark": "Watermark on public tours, no embedding",
+      "embed": "Embedding on your website",
+      "branding": "Your brand on tours"
+    },
+    "subscription": {
+      "renews": "Renews on {date} · {price}",
+      "ends": "Ends on {date}",
+      "pastDue": "Renewal payment is due — pay the invoice below to keep the plan."
+    },
+    "cancel": "Cancel subscription",
+    "cancelConfirm": "The plan stays until the end of the paid period, then the workspace goes back to the trial. Cancel?",
+    "contractUntil": "Contract until {date}",
+    "invoices": {
+      "open": "Invoices to pay",
+      "due": "due {date}",
+      "pay": "Pay online",
+      "transfer": "You can also pay by bank transfer with the invoice number; we confirm it by hand."
+    },
+    "packs": {
+      "title": "Buy credits",
+      "buy": "Buy",
+      "perCredit": "{price} per credit"
+    },
+    "plans": {
+      "title": "Plans",
+      "perMonth": "per month",
+      "credits": "{count} credits every month",
+      "tours": "{count, plural, one {# published tour} other {# published tours}}",
+      "seats": "{count, plural, one {# seat} other {# seats}} in the team",
+      "current": "Your plan",
+      "choose": "Subscribe",
+      "switch": "Switch to this plan",
+      "note": "Monthly, cancel any time. Switching applies now; the new price is charged from the next period. Prices include VAT where the payment provider charges it."
+    },
+    "payments": {
+      "title": "Payments",
+      "kinds": {
+        "pack": "Credit pack",
+        "subscription": "Subscription",
+        "renewal": "Subscription renewal",
+        "invoice": "Invoice"
+      },
+      "statuses": {
+        "pending": "waiting",
+        "paid": "paid",
+        "failed": "failed",
+        "refunded": "refunded"
+      }
+    },
+    "errors": {
+      "generic": "Something went wrong. Try again.",
+      "no_price": "No price in this currency.",
+      "unavailable": "Online payment is not available yet. Contact us for an invoice.",
+      "provider_error": "The payment service did not respond. Try again in a minute.",
+      "same_plan": "This is already your plan.",
+      "invalid_currency": "The currency can't be changed while a subscription is active.",
+      "not_found": "Not found."
+    },
+    "mock": {
+      "badge": "Test payment",
+      "title": "Test bank page",
+      "hint": "No money moves. Used in development and on staging until the merchant accounts are ready.",
+      "pay": "Pay",
+      "decline": "Decline"
+    }
   },
   "generation": {
     "title": "Design variants",
@@ -554,7 +634,8 @@
       "invalid_phone": "Check the phone number (with the country code, e.g. +995…).",
       "unknown_style": "Choose a style.",
       "invalid_input": "Check the fields.",
-      "not_found": "Not found."
+      "not_found": "Not found.",
+      "tour_limit": "Your plan allows no more published tours. Unpublish another one or choose a bigger plan in Credits."
     },
     "defaults": {
       "whiteBox": "White box",
@@ -658,6 +739,152 @@
       "new": "New",
       "contacted": "Contacted",
       "closed": "Closed"
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "nav": {
+      "overview": "Overview",
+      "organizations": "Organizations",
+      "plans": "Plans and packs",
+      "pricing": "Operation prices",
+      "generations": "Generations",
+      "settings": "Settings"
+    },
+    "overview": {
+      "period": "Last 30 days, UTC. Revenue in USD at the rates from Settings.",
+      "revenue": "Revenue",
+      "aiCost": "AI cost",
+      "margin": "Margin",
+      "aiToday": "AI today / limit",
+      "day": "Day",
+      "creditsSold": "Credits sold",
+      "creditsSpent": "Credits spent",
+      "jobs": "Jobs",
+      "note": "Margin = revenue − AI cost; payment fees (Paddle ≈ 5% + $0.50) and hosting are not subtracted."
+    },
+    "orgs": {
+      "search": "Name or slug",
+      "find": "Find",
+      "name": "Organization",
+      "country": "Country",
+      "plan": "Plan",
+      "balance": "Credits",
+      "members": "Members",
+      "projects": "Projects",
+      "created": "Created",
+      "contract": "contract"
+    },
+    "org": {
+      "balance": "{count, number} credits",
+      "planNow": "plan {plan}",
+      "subscription": "subscription {status} ({provider})",
+      "credits": {
+        "title": "Credits by hand",
+        "amount": "Amount (+/−)",
+        "note": "Reason (shown in the journal)",
+        "apply": "Apply",
+        "hint": "Positive: grant (contract, compensation). Negative: correction; the balance never goes below zero."
+      },
+      "plan": {
+        "title": "Plan, contract and limits",
+        "plan": "Plan",
+        "contractUntil": "Contract until",
+        "limits": {
+          "publishedTours": "Published tours",
+          "seats": "Seats",
+          "monthlyCredits": "Credits per month"
+        },
+        "hint": "Empty limit = the plan's value (shown in grey). A contract keeps the plan until its date without a subscription."
+      },
+      "save": "Save",
+      "invoices": {
+        "title": "Invoices",
+        "description": "Description",
+        "amount": "Amount",
+        "currency": "Currency",
+        "credits": "Credits",
+        "plan": "Plan",
+        "months": "Months",
+        "create": "Issue and email",
+        "withCredits": "+{count} cr.",
+        "confirm": "Payment received",
+        "void": "Cancel",
+        "status": {
+          "open": "open",
+          "paid": "paid",
+          "void": "cancelled"
+        }
+      },
+      "payments": "Payments",
+      "ledger": "Credit journal",
+      "date": "Date",
+      "type": "Type"
+    },
+    "plans": {
+      "plans": "Plans",
+      "plansHint": "Prices are per month and per currency; an empty price hides the plan in that currency. Not public = assigned by an admin only (trial, contracts).",
+      "key": "Key",
+      "name": "Name",
+      "monthlyCredits": "Credits/month",
+      "publishedTours": "Published tours",
+      "seats": "Seats",
+      "position": "Order",
+      "watermark": "Watermark",
+      "embed": "Embedding",
+      "branding": "Branding",
+      "public": "Public",
+      "active": "Active",
+      "save": "Save",
+      "add": "Add",
+      "packs": "Credit packs",
+      "packsHint": "One-off purchases. Prices per currency, not converted.",
+      "credits": "Credits",
+      "rules": "Payment provider rules",
+      "rulesHint": "The first matching rule by priority wins; empty = any. A provider without keys is skipped.",
+      "priority": "Priority",
+      "country": "Country",
+      "currency": "Currency",
+      "provider": "Provider",
+      "any": "any",
+      "delete": "Delete",
+      "addRule": "Add rule"
+    },
+    "pricing": {
+      "hint": "Saving creates a new price version; running and past jobs keep the price they were charged.",
+      "version": "Version {version}",
+      "save": "Save new prices",
+      "operations": {
+        "renovation": "Virtual renovation (per variant)",
+        "floorplan": "Floor plan recognition"
+      },
+      "options": {
+        "base": "Base",
+        "hd": "High resolution",
+        "furniture": "Furniture"
+      }
+    },
+    "jobs": {
+      "all": "All",
+      "created": "Created",
+      "organization": "Organization",
+      "operation": "Operation",
+      "status": "Status",
+      "credits": "Credits",
+      "cost": "Cost",
+      "provider": "Provider",
+      "duration": "Duration"
+    },
+    "settings": {
+      "aiLimit": "Paid AI limit per day, USD",
+      "aiLimitHint": "Over it, paid jobs pause and the admin gets one email a day. Empty setting: AI_DAILY_LIMIT_USD.",
+      "fx": "Exchange rates for reports",
+      "fxHint": "Only for revenue and margin in reports; customers always pay the price set in their currency.",
+      "save": "Save",
+      "providers": "Payment providers",
+      "configured": "keys set",
+      "notConfigured": "no keys",
+      "providersHint": "Keys are set in the hosting settings (see docs/DEPLOY.md). mock = test payments, never on production unless PAYMENTS_MOCK=1."
     }
   }
 }

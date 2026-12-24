@@ -102,10 +102,17 @@ model Organization {
   creditEntries   CreditLedgerEntry[]
   generationJobs  GenerationJob[]
   floorPlans      FloorPlanVersion[]
-  /// trial | start | pro | business. Placeholder until subscriptions (sprint 8) decide it.
+  /// BillingPlan.key: set by the subscription, an admin or a contract
   plan            String              @default("trial")
+  /// Contract (enterprise) term: the plan holds until this date without a subscription
+  contractUntil   DateTime?
+  /// Admin overrides of the plan's limits: { publishedTours?, seats?, monthlyCredits? }
+  limits          Json?
   tours           Tour[]
   leads           Lead[]
+  subscription    Subscription?
+  payments        Payment[]
+  invoices        Invoice[]
 
   @@unique([slug])
   @@map("organization")
@@ -580,4 +587,164 @@ model TourEvent {
   @@index([tourId, createdAt])
   @@index([tourId, session])
   @@map("tour_event")
+}
+
+/// A tariff. Every number lives here (edited in the admin), not in code.
+model BillingPlan {
+  id             String         @id @default(cuid())
+  /// trial | start | pro | business | …
+  key            String         @unique
+  /// { en, ru, ka, … }
+  name           Json
+  monthlyCredits Int            @default(0)
+  /// Published public tours at the same time ("active objects")
+  publishedTours Int
+  seats          Int
+  watermark      Boolean        @default(false)
+  embed          Boolean        @default(true)
+  branding       Boolean        @default(false)
+  /// Offered for self-service subscription (trial and contract-only plans are not)
+  public         Boolean        @default(true)
+  position       Int            @default(0)
+  active         Boolean        @default(true)
+  prices         Price[]
+  subscriptions  Subscription[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@map("billing_plan")
+}
+
+/// One-off credit pack.
+model CreditPack {
+  id        String    @id @default(cuid())
+  key       String    @unique
+  credits   Int
+  position  Int       @default(0)
+  active    Boolean   @default(true)
+  prices    Price[]
+  payments  Payment[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@map("credit_pack")
+}
+
+/// Price of a plan (per month) or a pack in one currency. Set per currency, never converted.
+model Price {
+  id        String       @id @default(cuid())
+  planId    String?
+  plan      BillingPlan? @relation(fields: [planId], references: [id], onDelete: Cascade)
+  packId    String?
+  pack      CreditPack?  @relation(fields: [packId], references: [id], onDelete: Cascade)
+  currency  String
+  amount    Decimal      @db.Decimal(12, 2)
+  updatedAt DateTime     @updatedAt
+
+  @@unique([planId, currency])
+  @@unique([packId, currency])
+  @@map("price")
+}
+
+/// Which payment provider serves a customer: first matching rule by priority (country/currency empty = any).
+model PaymentRule {
+  id       String  @id @default(cuid())
+  country  String?
+  currency String?
+  /// paddle | bog | mock
+  provider String
+  priority Int     @default(100)
+
+  @@map("payment_rule")
+}
+
+model Subscription {
+  id                String       @id @default(cuid())
+  organizationId    String       @unique
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  planId            String
+  plan              BillingPlan  @relation(fields: [planId], references: [id])
+  /// pending | active | past_due | canceled
+  status            String       @default("pending")
+  provider          String
+  /// Paddle subscription id; for BoG the order id whose saved card is charged each month
+  externalId        String?
+  currency          String
+  amount            Decimal      @db.Decimal(12, 2)
+  currentPeriodEnd  DateTime?
+  cancelAtPeriodEnd Boolean      @default(false)
+  /// The last time a renewal was attempted (BoG card charge or reminder invoice)
+  lastRenewalAt     DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@map("subscription")
+}
+
+model Payment {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  provider       String
+  /// Provider's id (Paddle transaction, BoG order); unique per provider
+  externalId     String?
+  /// pack | subscription | renewal | invoice
+  kind           String
+  packId         String?
+  pack           CreditPack?  @relation(fields: [packId], references: [id], onDelete: SetNull)
+  planId         String?
+  invoiceId      String?
+  credits        Int
+  amount         Decimal      @db.Decimal(12, 2)
+  currency       String
+  /// The same amount in USD at the admin's rate on the day (for margins)
+  amountUsd      Decimal      @default(0) @db.Decimal(12, 2)
+  /// pending | paid | failed | refunded
+  status         String       @default("pending")
+  error          String?
+  createdById    String?
+  createdAt      DateTime     @default(now())
+  paidAt         DateTime?
+
+  @@unique([provider, externalId])
+  @@index([organizationId, createdAt])
+  @@index([status, paidAt])
+  @@map("payment")
+}
+
+/// A bill for contract clients (paid by bank transfer, confirmed by an admin) or a renewal reminder.
+model Invoice {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  number         String       @unique
+  description    String
+  amount         Decimal      @db.Decimal(12, 2)
+  currency       String
+  credits        Int          @default(0)
+  /// Plan switched on when paid, for `months` (contract) or one period (renewal)
+  planKey        String?
+  months         Int?
+  /// open | paid | void
+  status         String       @default("open")
+  dueAt          DateTime
+  paidAt         DateTime?
+  confirmedById  String?
+  createdById    String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@map("invoice")
+}
+
+/// Every webhook delivery we accepted, so a repeated delivery is recognised and ignored.
+model WebhookEvent {
+  id         String   @id @default(cuid())
+  provider   String
+  eventId    String
+  type       String
+  receivedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
+  @@map("webhook_event")
 }

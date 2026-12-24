@@ -57,7 +57,7 @@ export function TourAdmin({
       router.refresh();
     } catch (e) {
       const code = (e as Error).message;
-      const known = ["invalid_phone", "unknown_style", "invalid_input", "not_found"] as const;
+      const known = ["invalid_phone", "unknown_style", "invalid_input", "not_found", "tour_limit"] as const;
       const hit = known.find((k) => k === code);
       setError(t(hit ? `errors.${hit}` : "errors.failed"));
     } finally {

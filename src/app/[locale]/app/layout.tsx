@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { resolveLocale } from "@/lib/locale-params";
 import { Suspense } from "react";
 import { credits } from "@/server/credits";
+import { isPlatformAdmin } from "@/server/admin";
 import { getSession } from "@/server/org-context";
 import { signOutAction } from "./actions";
 
@@ -23,6 +24,18 @@ async function BalanceChip() {
       data-testid="balance"
     >
       {t("balance", { count: balance })}
+    </Link>
+  );
+}
+
+/** "Admin" in the menu for platform administrators only. */
+async function AdminLink() {
+  const session = await getSession();
+  if (!session?.user.emailVerified || !isPlatformAdmin(session.user.email)) return null;
+  const t = await getTranslations("app.nav");
+  return (
+    <Link href="/app/admin" className="hover:text-foreground" data-testid="admin-link">
+      {t("admin")}
     </Link>
   );
 }
@@ -54,6 +67,9 @@ export default async function AppLayout({ children, params }: LayoutProps<"/[loc
             <Link href="/app/account" className="hover:text-foreground">
               {t("app.nav.account")}
             </Link>
+            <Suspense fallback={null}>
+              <AdminLink />
+            </Suspense>
           </nav>
           <div className="ms-auto flex items-center gap-3">
             <Suspense fallback={null}>

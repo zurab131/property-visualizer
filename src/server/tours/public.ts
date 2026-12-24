@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { z } from "zod";
 import { CONSENT_VERSION } from "@/config/legal";
-import { tourEntitlements } from "@/config/plans";
+import { tourEntitlements } from "@/server/billing/plans";
 import { routing, type Locale } from "@/i18n/routing";
 import { isAreaUnit } from "@/lib/format";
 import { formatPhone, normalizePhone } from "@/lib/phone";
@@ -65,7 +65,7 @@ export async function loadPublicTour(slug: string, locale: string) {
       logo: tour.organization.logo,
       country: tour.organization.country,
     },
-    entitlements: tourEntitlements(tour.organization.plan),
+    entitlements: await tourEntitlements(tour.organizationId),
     areaUnit: isAreaUnit(tour.organization.areaUnit) ? tour.organization.areaUnit : "m2",
     facts: {
       areaM2: tour.unit.areaM2 === null ? null : Number(tour.unit.areaM2),

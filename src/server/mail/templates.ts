@@ -12,7 +12,7 @@ export function resolveMailLocale(value: unknown): Locale {
   return routing.locales.includes(value as Locale) ? (value as Locale) : routing.defaultLocale;
 }
 
-type Kind = "verify" | "reset" | "invite";
+type Kind = "verify" | "reset" | "invite" | "invoice";
 
 /** Builds a localized, minimal transactional email with one call-to-action link. */
 export async function buildMail(

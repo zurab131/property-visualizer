@@ -5,6 +5,7 @@ export const jobNames = {
   runGeneration: "generation-run",
   cleanupUploads: "maintenance-cleanup-uploads",
   resumePaused: "maintenance-resume-paused",
+  renewSubscriptions: "billing-renew",
 } as const;
 
 export type JobName = (typeof jobNames)[keyof typeof jobNames];

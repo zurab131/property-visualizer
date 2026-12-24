@@ -1,12 +1,10 @@
 import "server-only";
+import { aiDailyLimitUsd } from "@/server/billing/settings";
 import { db } from "@/server/db";
 import { sendMail } from "@/server/mail";
 
-/** AI_DAILY_LIMIT_USD (default 5): what paid AI may cost per UTC day across the platform. */
-export function dailyLimitUsd() {
-  const value = Number(process.env.AI_DAILY_LIMIT_USD ?? 5);
-  return Number.isFinite(value) && value >= 0 ? value : 5;
-}
+/** What paid AI may cost per UTC day across the platform (admin setting, AI_DAILY_LIMIT_USD by default). */
+export const dailyLimitUsd = aiDailyLimitUsd;
 
 function startOfUtcDay(now = new Date()) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -26,7 +24,7 @@ export async function spendToday() {
 }
 
 export async function fitsDailyLimit(estimateUsd: number) {
-  return (await spendToday()) + estimateUsd <= dailyLimitUsd();
+  return (await spendToday()) + estimateUsd <= (await dailyLimitUsd());
 }
 
 /** Tells the platform admin once per day that paid jobs are paused. */
@@ -41,7 +39,7 @@ export async function alertLimitReached() {
     console.warn("AI daily spend limit reached; set ADMIN_EMAIL to be notified");
     return true;
   }
-  const limit = dailyLimitUsd().toFixed(2);
+  const limit = (await dailyLimitUsd()).toFixed(2);
   const text = `The daily AI spend limit ($${limit}) is reached. New paid generation jobs are paused and resume automatically when the limit allows (next UTC day or after raising AI_DAILY_LIMIT_USD).`;
   await sendMail({ to, subject: "AI spend limit reached — paid jobs paused", text, html: `<p>${text}</p>` });
   return true;

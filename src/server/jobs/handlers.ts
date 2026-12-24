@@ -2,6 +2,7 @@ import "server-only";
 import { analyzeAsset } from "@/server/assets/analyze";
 import { processAsset } from "@/server/assets/process";
 import { cleanupAbandonedUploads } from "@/server/assets/cleanup";
+import { runRenewals } from "@/server/billing/service";
 import { resumePausedJobs, runGenerationJob } from "@/server/generation";
 import { jobNames, type JobName } from "./names";
 import { enqueue } from "./queue";
@@ -18,4 +19,5 @@ export const handlers: Record<JobName, (data: Record<string, unknown>) => Promis
   [jobNames.runGeneration]: (data) => runGenerationJob(String(data.jobId)),
   [jobNames.cleanupUploads]: () => cleanupAbandonedUploads(),
   [jobNames.resumePaused]: () => resumePausedJobs(),
+  [jobNames.renewSubscriptions]: () => runRenewals(),
 };

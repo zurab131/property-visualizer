@@ -11,10 +11,11 @@ import { routing, type Locale } from "@/i18n/routing";
 import { auth } from "@/server/auth";
 import { AccessError, assertCan, requireOrgContext } from "@/server/org-context";
 import { invitableRoles } from "@/server/permissions";
+import { orgPlan, seatsUsed } from "@/server/billing/plans";
 import { catalogRepo } from "@/server/catalog";
 import { projectRepo } from "@/server/projects";
 
-export type ActionState = { error?: "generic" | "forbidden" | "invalid"; ok?: string } | undefined;
+export type ActionState = { error?: "generic" | "forbidden" | "invalid" | "seats"; ok?: string } | undefined;
 
 function localeOf(form: FormData): Locale {
   const value = String(form.get("locale"));
@@ -119,6 +120,8 @@ export async function inviteMemberAction(_: ActionState, form: FormData): Promis
     const ctx = await requireOrgContext();
     assertCan(ctx, "invitation", "create");
     const { email, role } = inviteInput.parse(Object.fromEntries(form));
+    const [{ seats }, used] = await Promise.all([orgPlan(ctx.organizationId), seatsUsed(ctx.organizationId)]);
+    if (used >= seats) return { error: "seats" };
     await auth.api.createInvitation({
       body: { email, role: role as "admin" | "editor" | "viewer", organizationId: ctx.organizationId },
       headers: await headers(),
