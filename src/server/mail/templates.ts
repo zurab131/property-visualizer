@@ -42,3 +42,44 @@ export async function buildMail(
 <p style="color:#6f6a62;font-size:13px">${escapeHtml(footer)}</p></body></html>`,
   };
 }
+
+/** "New request from the public tour": contacts, the finish the buyer chose, a link to the cabinet. */
+export async function buildLeadMail(input: {
+  to: string;
+  locale: Locale;
+  url: string;
+  unit: string;
+  name: string;
+  phone: string;
+  comment: string;
+  variant: string;
+}): Promise<MailMessage> {
+  const t = await getTranslations({ locale: input.locale, namespace: "email" });
+  const params = { brand: brand.name, unit: input.unit };
+  const rows: [string, string][] = [
+    [t("lead.name"), input.name],
+    [t("lead.phone"), input.phone],
+    ...(input.variant ? ([[t("lead.variant"), input.variant]] as [string, string][]) : []),
+    ...(input.comment ? ([[t("lead.comment"), input.comment]] as [string, string][]) : []),
+  ];
+  const subject = t("lead.subject", params);
+  const body = t("lead.body", params);
+  const action = t("lead.action");
+  const footer = t("footer", params);
+  const dir = localeInfo[input.locale].dir;
+  return {
+    to: input.to,
+    subject,
+    text: `${body}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${action}: ${input.url}\n\n${footer}`,
+    html: `<!doctype html><html lang="${input.locale}" dir="${dir}"><body style="font-family:system-ui,sans-serif;line-height:1.5;color:#1b1a18">
+<p>${escapeHtml(body)}</p>
+<table style="border-collapse:collapse">${rows
+      .map(
+        ([k, v]) =>
+          `<tr><td style="padding:4px 12px 4px 0;color:#6f6a62">${escapeHtml(k)}</td><td style="padding:4px 0">${escapeHtml(v)}</td></tr>`,
+      )
+      .join("")}</table>
+<p><a href="${escapeHtml(input.url)}" style="display:inline-block;padding:10px 18px;background:${brand.colors.accent};color:${brand.colors.accentForeground};text-decoration:none;border-radius:6px">${escapeHtml(action)}</a></p>
+<p style="color:#6f6a62;font-size:13px">${escapeHtml(footer)}</p></body></html>`,
+  };
+}

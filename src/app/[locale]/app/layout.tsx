@@ -42,6 +42,9 @@ export default async function AppLayout({ children, params }: LayoutProps<"/[loc
             <Link href="/app" className="hover:text-foreground">
               {t("app.nav.projects")}
             </Link>
+            <Link href="/app/leads" className="hover:text-foreground">
+              {t("app.nav.leads")}
+            </Link>
             <Link href="/app/team" className="hover:text-foreground">
               {t("app.nav.team")}
             </Link>
