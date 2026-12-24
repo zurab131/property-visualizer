@@ -50,6 +50,9 @@ importers:
       heic-convert:
         specifier: ^2.1.0
         version: 2.1.0
+      libphonenumber-js:
+        specifier: ^1.13.19
+        version: 1.13.19
       lucide-react:
         specifier: ^1.94.0
         version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -3131,6 +3134,9 @@ packages:
   libheif-js@1.23.7:
     resolution: {integrity: sha512-jX25Uc3WYfIG3w3FJAMOIsW+H1mbnjcTA9S0E+a272o4WKQNgUBXMhWpPFijvwzHU2D0nKVuNx0zJY4qYk0dwg==}
     engines: {node: '>=8.0.0'}
+
+  libphonenumber-js@1.13.19:
+    resolution: {integrity: sha512-8M4x3urCocM+QsOy5jX4GQkWFBMCBQEw9GUO8ydnWmeiZhRV9cRLFAnDR/dkwEnlJWNGfe8sBL2/xaAiOf4yNw==}
 
   lie@3.3.0:
     resolution: {integrity: sha512-UaiMJzeWRlEujzAuw5LokY1L5ecNQYZKfmyZ9L7wDHb/p5etKaxXhohBcrw0EYby+G/NA52vRSN4N39dxHAIwQ==}
@@ -7405,6 +7411,8 @@ snapshots:
       type-check: 0.4.0
 
   libheif-js@1.23.7: {}
+
+  libphonenumber-js@1.13.19: {}
 
   lie@3.3.0:
     dependencies:

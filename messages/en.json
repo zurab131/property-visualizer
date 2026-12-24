@@ -97,6 +97,15 @@
       "subject": "{inviter} invited you to {organization}",
       "body": "{inviter} invited you to join the {organization} workspace on {brand}. The invitation is valid for 7 days.",
       "action": "Accept invitation"
+    },
+    "lead": {
+      "subject": "New request: {unit}",
+      "body": "A buyer sent a request from the public page of {unit}.",
+      "action": "Open requests",
+      "name": "Name",
+      "phone": "Phone",
+      "variant": "Finish",
+      "comment": "Comment"
     }
   },
   "auth": {
@@ -142,7 +151,8 @@
       "projects": "Projects",
       "team": "Team",
       "account": "Account",
-      "billing": "Credits"
+      "billing": "Credits",
+      "leads": "Requests"
     },
     "role": "Your role: {role}",
     "roles": {
@@ -493,7 +503,8 @@
     "saved": "Saved as version #{n}.",
     "restored": "Restored as version #{n}.",
     "confirmRestore": "Unsaved changes will be lost. Restore this version?",
-    "open3d": "Open 3D"
+    "open3d": "Open 3D",
+    "publicTour": "Public page"
   },
   "viewer": {
     "title": "3D model",
@@ -520,5 +531,133 @@
     "noRenovation": "no renovation yet",
     "close": "Close",
     "photos": "Photos"
+  },
+  "tourAdmin": {
+    "title": "Public page",
+    "intro": "A page buyers open by link or on your website: 3D, before/after, finish packages to switch between, and a request form. Requests arrive here and by email.",
+    "create": "Create public page",
+    "saved": "Saved.",
+    "publicPage": "Link",
+    "published": "Published: anyone with the link can open it.",
+    "draft": "Draft: only you see the settings; the link does not open yet.",
+    "unpublish": "Unpublish",
+    "publish": "Publish",
+    "link": "Public link",
+    "copy": "Copy",
+    "open": "Open",
+    "draftHint": "Publish when the packages and contacts are ready.",
+    "settings": "Page settings",
+    "save": "Save",
+    "leadsTitle": "Requests for this unit",
+    "errors": {
+      "failed": "Could not save. Try again.",
+      "invalid_phone": "Check the phone number (with the country code, e.g. +995…).",
+      "unknown_style": "Choose a style.",
+      "invalid_input": "Check the fields.",
+      "not_found": "Not found."
+    },
+    "defaults": {
+      "whiteBox": "White box",
+      "turnkey": "Turnkey · {style}"
+    },
+    "fields": {
+      "locale": "Page language",
+      "localeHint": "Buyers can switch the language on the page.",
+      "price": "Unit price",
+      "showPrice": "Show the price on the page",
+      "contactName": "Contact person",
+      "contactPhone": "Contact phone",
+      "contactEmail": "Contact email",
+      "notifyEmail": "Send requests to",
+      "notifyHint": "Empty: the workspace owner's email.",
+      "disclaimer": "Disclaimer",
+      "disclaimerHint": "Empty: the standard text in the page's language."
+    },
+    "packages": {
+      "title": "Finish packages",
+      "hint": "What the buyer switches between: stage, style and furniture, with an optional price. The first one opens by default. Before/after shows the renovations of this unit's photos made in the same stage and style.",
+      "name": "Name",
+      "stage": "Stage",
+      "style": "Style",
+      "furniture": "Furniture",
+      "price": "Price, {currency}",
+      "save": "Save",
+      "add": "Add package",
+      "up": "Move up",
+      "down": "Move down",
+      "delete": "Delete"
+    },
+    "embed": {
+      "title": "Embed on your website",
+      "width": "Width",
+      "height": "Height",
+      "copy": "Copy code",
+      "locked": "Embedding is available on paid plans. On the trial the page opens by link and shows a watermark."
+    },
+    "report": {
+      "title": "Analytics",
+      "period": "Last {days} days",
+      "views": "Views",
+      "avgTime": "Average time",
+      "leads": "Requests",
+      "conversion": "Conversion",
+      "minutes": "{value} min",
+      "byPackage": "By finish package",
+      "package": "Package",
+      "viewers": "Looked at",
+      "selections": "Clicks",
+      "time": "Time",
+      "privacy": "Anonymous: no cookies and no personal data; a view is one page load."
+    }
+  },
+  "tour": {
+    "watermark": "{brand} · visualization",
+    "madeWith": "Made with {brand}",
+    "facts": {
+      "area": "Area",
+      "rooms": "Rooms",
+      "floor": "Floor",
+      "price": "Price"
+    },
+    "packages": "Choose the finish",
+    "withFurniture": "with furniture",
+    "noFurniture": "no furniture",
+    "packagePrice": "Finish: {price}",
+    "beforeAfter": "Before / after",
+    "contacts": "Contacts",
+    "disclaimer": "Visualization. It is not an exact image of the property and not an offer.",
+    "embedUnavailable": "This page cannot be embedded on the current plan.",
+    "openTour": "Open it in a new tab",
+    "form": {
+      "title": "Request a viewing",
+      "chosen": "Your choice: {name}. We'll send it with the request.",
+      "name": "Name",
+      "phone": "Phone or messenger number",
+      "phoneHint": "With the country code, e.g. +995 599 12 34 56",
+      "comment": "Comment",
+      "consent": "I agree to the processing of my data to answer this request (<link>privacy policy</link>).",
+      "submit": "Send request",
+      "sending": "Sending…",
+      "sentTitle": "Thank you!",
+      "sentText": "The request has been sent. The developer will contact you soon.",
+      "errors": {
+        "phone": "Check the phone number, with the country code.",
+        "tooMany": "Too many requests. Try again in a few minutes.",
+        "generic": "Could not send. Check the fields and try again."
+      }
+    }
+  },
+  "leads": {
+    "title": "Requests",
+    "subtitle": "From public pages of your units, with the finish the buyer chose.",
+    "empty": "No requests yet.",
+    "snapshot": "The 3D view the buyer saw",
+    "variant": "Finish",
+    "status": "Status",
+    "statuses": {
+      "new": "New",
+      "contacted": "Contacted",
+      "closed": "Closed"
+    }
   }
 }

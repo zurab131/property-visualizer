@@ -84,14 +84,42 @@ function polygonGeometry(points: Point[], y: number, facingUp: boolean) {
 
 const FOV = 55;
 
+/** What the public tour does with the viewer from outside. */
+export interface ViewerApi {
+  /** JPEG data URL of the current view, at most 1280 px wide (for a buyer's request) */
+  snapshot: () => string | null;
+}
+
+export interface ViewerFinish {
+  stage: TargetStage;
+  style: string | null;
+  furniture: boolean;
+}
+
 export function PlanViewer({
   plan,
   styles,
   photos,
+  finish,
+  photoSource,
+  onActivity,
+  apiRef,
+  watermark,
+  formatArea = (m2) => `${m2.toFixed(1)} m²`,
+  exports = true,
 }: {
   plan: Plan;
   styles: StyleOption[];
   photos: ViewerPhoto[];
+  /** Controlled finish (public tour packages); without it the viewer shows its own finish bar */
+  finish?: ViewerFinish;
+  /** Where a camera point's photo and its renovation come from; default: the cabinet's private routes */
+  photoSource?: (assetId: string) => { before: string; after: string | null };
+  onActivity?: (kind: "mode" | "photo") => void;
+  apiRef?: React.RefObject<ViewerApi | null>;
+  watermark?: string | null;
+  formatArea?: (m2: number) => string;
+  exports?: boolean;
 }) {
   const t = useTranslations("viewer");
   const tStage = useTranslations("generation.stages");
@@ -100,7 +128,14 @@ export function PlanViewer({
   const [styleKey, setStyleKey] = useState(styles[0]?.key ?? "");
   const [withFurniture, setWithFurniture] = useState(true);
   const [ready, setReady] = useState(false);
-  const [photo, setPhoto] = useState<string | null>(null);
+  const [photo, setPhotoState] = useState<string | null>(null);
+  const setPhoto = useCallback(
+    (assetId: string | null) => {
+      if (assetId) onActivity?.("photo");
+      setPhotoState(assetId);
+    },
+    [onActivity],
+  );
   const [walkTarget, setWalkTarget] = useState<Point | null>(null);
   const container = useRef<HTMLDivElement>(null);
   // Soft shadows cost too much on phones; desktops get them.
@@ -108,15 +143,27 @@ export function PlanViewer({
     () => typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches,
   );
   const cameraLabel = useRef<HTMLSpanElement>(null);
-  const exporter = useRef<{ png: () => string; glb: () => Promise<ArrayBuffer> } | null>(null);
+  const exporter = useRef<{
+    png: () => string;
+    jpeg: (maxWidth: number) => string;
+    glb: () => Promise<ArrayBuffer>;
+  } | null>(null);
   const held = useRef(new Set<string>());
 
-  const style = styles.find((s) => s.key === styleKey);
-  const look = useMemo(() => finishLook(stage, style), [stage, style]);
+  const activeStage = finish?.stage ?? stage;
+  const activeFurniture = finish ? finish.furniture : withFurniture;
+  const style = styles.find((s) => s.key === (finish ? finish.style : styleKey));
+  const look = useMemo(() => finishLook(activeStage, style), [activeStage, style]);
   const furniture = useMemo(
-    () => (look.furniture && withFurniture ? furnish(plan) : []),
-    [look, plan, withFurniture],
+    () => (look.furniture && activeFurniture ? furnish(plan) : []),
+    [look, plan, activeFurniture],
   );
+  useEffect(() => {
+    if (!apiRef) return;
+    apiRef.current = {
+      snapshot: () => exporter.current?.jpeg(1280) ?? null,
+    };
+  }, [apiRef]);
   const typedRooms = plan.rooms.some((r) => r.type !== "other");
   const labels = useRef<HTMLDivElement>(null);
   const labelPoints = useMemo(
@@ -214,7 +261,7 @@ export function PlanViewer({
               data-testid="room-label"
             >
               {room.name}
-              <span className="ms-1 text-muted">{roomArea(room).toFixed(1)} m²</span>
+              <span className="ms-1 text-muted">{formatArea(roomArea(room))}</span>
             </div>
           ))}
         </div>
@@ -232,7 +279,11 @@ export function PlanViewer({
               type="button"
               aria-pressed={mode === m}
               data-testid={`mode-${m}`}
-              onClick={() => (m === "walk" ? enterWalk() : setMode("dollhouse"))}
+              onClick={() => {
+                if (m !== mode) onActivity?.("mode");
+                if (m === "walk") enterWalk();
+                else setMode("dollhouse");
+              }}
               className={cn(
                 "rounded-full px-3 py-1.5 text-xs font-medium transition",
                 mode === m ? "bg-foreground text-background" : "hover:bg-border/60",
@@ -243,25 +294,29 @@ export function PlanViewer({
           ))}
         </div>
 
-        <div className="absolute end-3 top-3 flex gap-1 max-sm:top-16">
-          <Button
-            size="sm"
-            variant="outline"
-            className="bg-surface/90"
-            onClick={() => exporter.current && download(exporter.current.png(), "plan.png")}
-            data-testid="export-png"
-          >
-            PNG
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="bg-surface/90"
-            onClick={exportGlb}
-            data-testid="export-glb"
-          >
-            GLB
-          </Button>
+        <div className={cn("absolute end-3 top-3 flex gap-1", exports && "max-sm:top-16")}>
+          {exports && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                className="bg-surface/90"
+                onClick={() => exporter.current && download(exporter.current.png(), "plan.png")}
+                data-testid="export-png"
+              >
+                PNG
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="bg-surface/90"
+                onClick={exportGlb}
+                data-testid="export-glb"
+              >
+                GLB
+              </Button>
+            </>
+          )}
           <Button
             size="sm"
             variant="outline"
@@ -308,77 +363,91 @@ export function PlanViewer({
             ))}
           </div>
         )}
+        {watermark && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden"
+            data-testid="watermark"
+          >
+            <span className="-rotate-12 font-serif text-4xl whitespace-nowrap text-foreground/15 select-none sm:text-6xl">
+              {watermark}
+            </span>
+          </div>
+        )}
         <span ref={cameraLabel} className="sr-only" data-testid="camera" />
 
         {photo && (
           <PhotoOverlay
             assetId={photo}
+            source={photoSource?.(photo)}
             name={photos.find((p) => p.id === photo)?.name ?? ""}
             onClose={() => setPhoto(null)}
           />
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3" data-testid="finish-bar">
-        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("stage")}>
-          {targetStages.map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={stage === s}
-              onClick={() => setStage(s)}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-xs transition",
-                stage === s
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border hover:bg-surface",
-              )}
-            >
-              {tStage(s)}
-            </button>
-          ))}
+      {!finish && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3" data-testid="finish-bar">
+          <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("stage")}>
+            {targetStages.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={stage === s}
+                onClick={() => setStage(s)}
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-xs transition",
+                  stage === s
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border hover:bg-surface",
+                )}
+              >
+                {tStage(s)}
+              </button>
+            ))}
+          </div>
+          {stage === "finished" && (
+            <>
+              <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("style")}>
+                {styles.map((s) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    role="radio"
+                    aria-checked={styleKey === s.key}
+                    onClick={() => setStyleKey(s.key)}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition",
+                      styleKey === s.key ? "border-accent bg-surface" : "border-border hover:bg-surface",
+                    )}
+                  >
+                    <span className="flex" aria-hidden>
+                      {s.swatches.map((c) => (
+                        <span
+                          key={c}
+                          className="-me-1 size-3 rounded-full border border-white"
+                          style={{ background: c }}
+                        />
+                      ))}
+                    </span>
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={withFurniture}
+                  onChange={(e) => setWithFurniture(e.target.checked)}
+                />
+                {t("furniture")}
+              </label>
+            </>
+          )}
         </div>
-        {stage === "finished" && (
-          <>
-            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={t("style")}>
-              {styles.map((s) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={styleKey === s.key}
-                  onClick={() => setStyleKey(s.key)}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition",
-                    styleKey === s.key ? "border-accent bg-surface" : "border-border hover:bg-surface",
-                  )}
-                >
-                  <span className="flex" aria-hidden>
-                    {s.swatches.map((c) => (
-                      <span
-                        key={c}
-                        className="-me-1 size-3 rounded-full border border-white"
-                        style={{ background: c }}
-                      />
-                    ))}
-                  </span>
-                  {s.name}
-                </button>
-              ))}
-            </div>
-            <label className="flex items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={withFurniture}
-                onChange={(e) => setWithFurniture(e.target.checked)}
-              />
-              {t("furniture")}
-            </label>
-          </>
-        )}
-      </div>
-      {stage === "finished" && withFurniture && !typedRooms && (
+      )}
+      {!finish && stage === "finished" && withFurniture && !typedRooms && (
         <p className="text-xs text-muted">{t("noRoomTypes")}</p>
       )}
     </div>
@@ -426,7 +495,11 @@ function Scene({
   onCamera: (x: string, y: string, z: string) => void;
   /** Places the room labels over the canvas each frame; `null` hides them. */
   onLabels: (camera: Camera | null) => void;
-  registerExporter: (api: { png: () => string; glb: () => Promise<ArrayBuffer> }) => void;
+  registerExporter: (api: {
+    png: () => string;
+    jpeg: (maxWidth: number) => string;
+    glb: () => Promise<ArrayBuffer>;
+  }) => void;
 }) {
   const get = useThree((state) => state.get);
   const model = useRef<Group>(null);
@@ -659,6 +732,17 @@ function Scene({
         const { gl, scene, camera } = get();
         gl.render(scene, camera);
         return gl.domElement.toDataURL("image/png");
+      },
+      jpeg: (maxWidth) => {
+        const { gl, scene, camera } = get();
+        gl.render(scene, camera);
+        const src = gl.domElement;
+        const k = Math.min(1, maxWidth / src.width);
+        const out = document.createElement("canvas");
+        out.width = Math.round(src.width * k);
+        out.height = Math.round(src.height * k);
+        out.getContext("2d")!.drawImage(src, 0, 0, out.width, out.height);
+        return out.toDataURL("image/jpeg", 0.8);
       },
       glb: async () => {
         const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js");

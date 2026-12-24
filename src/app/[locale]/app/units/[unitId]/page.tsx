@@ -68,7 +68,14 @@ async function Unit({ params }: { params: Promise<{ locale: string; unitId: stri
       </nav>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="font-serif text-4xl font-light">{single ? unit.project.name : unit.name}</h1>
-        <div className="flex items-center gap-4 text-sm">
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <Link
+            href={`/app/units/${unit.id}/tour`}
+            className="underline underline-offset-4"
+            data-testid="tour-link"
+          >
+            {tPlan("publicTour")}
+          </Link>
           <Link
             href={`/app/units/${unit.id}/plan`}
             className="underline underline-offset-4"

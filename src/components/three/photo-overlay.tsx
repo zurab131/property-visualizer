@@ -16,16 +16,21 @@ interface Job {
 export function PhotoOverlay({
   assetId,
   name,
+  source,
   onClose,
 }: {
   assetId: string;
   name: string;
+  /** Known images (public tour); without it the latest renovation is fetched from the cabinet API */
+  source?: { before: string; after: string | null };
   onClose: () => void;
 }) {
   const t = useTranslations("viewer");
-  const [after, setAfter] = useState<string | null | undefined>(undefined);
+  const [fetched, setAfter] = useState<string | null | undefined>(undefined);
+  const after = source ? source.after : fetched;
 
   useEffect(() => {
+    if (source) return;
     let cancelled = false;
     void fetch(`/api/assets/${assetId}/jobs`, { cache: "no-store" })
       .then((res) => (res.ok ? (res.json() as Promise<{ jobs: Job[] }>) : { jobs: [] }))
@@ -37,7 +42,7 @@ export function PhotoOverlay({
     return () => {
       cancelled = true;
     };
-  }, [assetId]);
+  }, [assetId, source]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -45,7 +50,7 @@ export function PhotoOverlay({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const before = `/api/assets/${assetId}/file?variant=display`;
+  const before = source?.before ?? `/api/assets/${assetId}/file?variant=display`;
   return (
     <div
       className="absolute inset-0 z-20 flex flex-col bg-[#1f1d1a]/95 text-[#f4f1ea]"

@@ -36,8 +36,10 @@ export async function signUp(page: Page, name: string, email: string, next?: str
 
 /** A verified owner with a fresh workspace, signed in on `page`. */
 export async function ownerWithWorkspace(page: Page, workspace = "Sunrise Development") {
-  await signUp(page, "Owner", `owner-${unique()}@example.test`, "/en/app");
+  const email = `owner-${unique()}@example.test`;
+  await signUp(page, "Owner", email, "/en/app");
   await page.getByLabel("Company or workspace name").fill(workspace);
   await page.getByRole("button", { name: "Create workspace" }).click();
   await expect(page.getByRole("heading", { name: workspace })).toBeVisible();
+  return email;
 }

@@ -102,6 +102,10 @@ model Organization {
   creditEntries   CreditLedgerEntry[]
   generationJobs  GenerationJob[]
   floorPlans      FloorPlanVersion[]
+  /// trial | start | pro | business. Placeholder until subscriptions (sprint 8) decide it.
+  plan            String              @default("trial")
+  tours           Tour[]
+  leads           Lead[]
 
   @@unique([slug])
   @@map("organization")
@@ -219,6 +223,8 @@ model Unit {
   rooms          Room[]
   assets         Asset[]
   floorPlans     FloorPlanVersion[]
+  tour           Tour?
+  leads          Lead[]
 
   @@index([organizationId, projectId])
   @@index([floorId])
@@ -469,4 +475,109 @@ model FloorPlanVersion {
   @@unique([unitId, number])
   @@index([organizationId])
   @@map("floor_plan_version")
+}
+
+/// Public page of one unit: 3D, before/after, finish packages, lead form.
+model Tour {
+  id             String          @id @default(cuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  unitId         String          @unique
+  unit           Unit            @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// Random, unguessable part of the public URL /{locale}/t/{slug}
+  slug           String          @unique
+  published      Boolean         @default(false)
+  /// Language the owner chose for the page; buyers can switch
+  locale         String
+  showPrice      Boolean         @default(false)
+  /// Price of the unit itself (packages have their own)
+  price          Decimal?        @db.Decimal(14, 2)
+  currency       String
+  contactName    String?
+  contactPhone   String?
+  contactEmail   String?
+  /// Where new leads are sent
+  notifyEmail    String?
+  /// Owner's own disclaimer text; empty = the translated default
+  disclaimer     String?
+  createdById    String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  packages       FinishPackage[]
+  leads          Lead[]
+  events         TourEvent[]
+
+  @@index([organizationId])
+  @@map("tour")
+}
+
+/// A finish option the buyer switches between: stage × style × furniture, optionally priced.
+model FinishPackage {
+  id        String   @id @default(cuid())
+  tourId    String
+  tour      Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  name      String
+  /// white_box | pre_finish | finished
+  stage     String
+  /// Style key for "finished"
+  style     String?
+  furniture Boolean  @default(true)
+  price     Decimal? @db.Decimal(14, 2)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  leads     Lead[]
+
+  @@index([tourId, position])
+  @@map("finish_package")
+}
+
+model Lead {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tourId         String
+  tour           Tour           @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  unitId         String
+  unit           Unit           @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  packageId      String?
+  package        FinishPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  name           String
+  phone          String
+  comment        String?
+  /// The finish the buyer was looking at: { packageName, stage, style, furniture, price, currency }
+  variant        Json
+  /// JPEG of the 3D view the buyer saw when sending
+  snapshotKey    String?
+  locale         String
+  consentVersion String
+  consentAt      DateTime
+  /// Salted hash, only for rate limiting; never the address itself
+  ipHash         String
+  /// new | contacted | closed
+  status         String         @default("new")
+  createdAt      DateTime       @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([tourId, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("lead")
+}
+
+/// Anonymous tour analytics. session = random id per page load (no cookies, no personal data).
+model TourEvent {
+  id        String   @id @default(cuid())
+  tourId    String
+  tour      Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  session   String
+  /// view | package | photo | mode | time | lead
+  type      String
+  packageId String?
+  /// For "time": milliseconds spent on packageId since the last flush
+  value     Int?
+  createdAt DateTime @default(now())
+
+  @@index([tourId, createdAt])
+  @@index([tourId, session])
+  @@map("tour_event")
 }
