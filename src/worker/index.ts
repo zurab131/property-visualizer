@@ -30,6 +30,8 @@ export async function startWorker() {
   }
   await boss.schedule(jobNames.cleanupUploads, "17 3 * * *");
   await boss.schedule(jobNames.resumePaused, "*/10 * * * *");
+  // Bank subscriptions, reminder invoices, ended contracts (Paddle renews by itself).
+  await boss.schedule(jobNames.renewSubscriptions, "23 6 * * *");
   console.log("worker: listening for", Object.values(jobNames).join(", "));
   return boss;
 }

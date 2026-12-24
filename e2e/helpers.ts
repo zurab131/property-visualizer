@@ -43,3 +43,16 @@ export async function ownerWithWorkspace(page: Page, workspace = "Sunrise Develo
   await expect(page.getByRole("heading", { name: workspace })).toBeVisible();
   return email;
 }
+
+/** Signs in with the e2e password, creating (and verifying) the account the first time. */
+export async function signInOrUp(page: Page, name: string, email: string) {
+  await page.goto("/en/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  try {
+    await page.waitForURL(/\/en\/app/, { timeout: 5_000 });
+  } catch {
+    await signUp(page, name, email, "/en/app");
+  }
+}

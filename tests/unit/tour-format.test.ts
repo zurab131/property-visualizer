@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { tourEntitlements } from "@/config/plans";
 import { formatArea, formatMoney, isAreaUnit } from "@/lib/format";
 import { formatPhone, normalizePhone, telHref } from "@/lib/phone";
 
@@ -26,11 +25,5 @@ describe("locale formats", () => {
     expect(normalizePhone("123", "GE")).toBeNull();
     expect(formatPhone("+995599123456", "GE")).toBe("+995 599 12 34 56");
     expect(telHref("+995599123456", "GE")).toBe("tel:+995599123456");
-  });
-
-  it("the trial shows a watermark and cannot be embedded; paid plans can", () => {
-    expect(tourEntitlements("trial")).toMatchObject({ watermark: true, embed: false });
-    expect(tourEntitlements("start")).toMatchObject({ watermark: false, embed: true });
-    expect(tourEntitlements("unknown")).toMatchObject({ watermark: true, embed: false });
   });
 });

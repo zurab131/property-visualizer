@@ -44,9 +44,17 @@ export function Alert({ tone = "error", children }: { tone?: "error" | "success"
   );
 }
 
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
+export function Card({
+  className,
+  children,
+  ...rest
+}: {
+  className?: string;
+  children: ReactNode;
+  "data-testid"?: string;
+}) {
   return (
-    <section className={cn("rounded-[2px] border border-border bg-surface p-6", className)}>
+    <section className={cn("rounded-[2px] border border-border bg-surface p-6", className)} {...rest}>
       {children}
     </section>
   );

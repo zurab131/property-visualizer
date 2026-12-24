@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { targetStages } from "@/config/generation";
-import { tourEntitlements } from "@/config/plans";
+import { orgPlan, tourEntitlements } from "@/server/billing/plans";
 import { routing, type Locale } from "@/i18n/routing";
 import { normalizePhone } from "@/lib/phone";
 import { recordAudit } from "@/server/audit";
@@ -14,7 +14,9 @@ import { assertCan, type OrgContext } from "@/server/org-context";
 import { activeStyles } from "@/server/styles";
 
 export class TourError extends Error {
-  constructor(public readonly code: "not_found" | "invalid_phone" | "invalid_input" | "unknown_style") {
+  constructor(
+    public readonly code: "not_found" | "invalid_phone" | "invalid_input" | "unknown_style" | "tour_limit",
+  ) {
     super(code);
   }
 }
@@ -120,8 +122,10 @@ export function tourRepo(ctx: OrgContext) {
     async forUnit(unitId: string) {
       assertCan(ctx, "project", "read");
       const tour = await db.tour.findFirst({ where: { ...scope, unitId }, select: tourSelect });
-      const { plan } = await org();
-      return { tour: tour ? serializeTour(tour) : null, entitlements: tourEntitlements(plan) };
+      return {
+        tour: tour ? serializeTour(tour) : null,
+        entitlements: await tourEntitlements(ctx.organizationId),
+      };
     },
 
     /** Creates the unit's tour (unpublished) with a starter set of finish packages. */
@@ -188,6 +192,14 @@ export function tourRepo(ctx: OrgContext) {
         const phone = normalizePhone(data.contactPhone, (await org()).country);
         if (!phone) throw new TourError("invalid_phone");
         data.contactPhone = phone;
+      }
+      if (data.published) {
+        // "Active objects" of the plan: tours published at the same time.
+        const [{ publishedTours }, published] = await Promise.all([
+          orgPlan(ctx.organizationId),
+          db.tour.count({ where: { ...scope, published: true, id: { not: tourId } } }),
+        ]);
+        if (published >= publishedTours) throw new TourError("tour_limit");
       }
       if (data.contactEmail === "") data.contactEmail = null;
       if (data.notifyEmail === "") data.notifyEmail = null;

@@ -1,6 +1,7 @@
 import "server-only";
 import { ZodError } from "zod";
 import { UploadError } from "@/server/assets/service";
+import { BillingError } from "@/server/billing/service";
 import { InsufficientCredits } from "@/server/credits";
 import { GenerationError } from "@/server/generation";
 import { AccessError, requireOrgContext, type OrgContext } from "@/server/org-context";
@@ -23,6 +24,18 @@ export async function withOrg(handler: (ctx: OrgContext) => Promise<Response>): 
       return Response.json({ error: error.code }, { status: error.code === "not_found" ? 404 : 400 });
     if (error instanceof TourError)
       return Response.json({ error: error.code }, { status: error.code === "not_found" ? 404 : 400 });
+    if (error instanceof BillingError)
+      return Response.json(
+        { error: error.code },
+        {
+          status:
+            error.code === "not_found"
+              ? 404
+              : error.code === "unavailable" || error.code === "provider_error"
+                ? 503
+                : 400,
+        },
+      );
     if (error instanceof ZodError) return Response.json({ error: "invalid_input" }, { status: 400 });
     if (error instanceof SyntaxError) return Response.json({ error: "invalid_json" }, { status: 400 });
     throw error;

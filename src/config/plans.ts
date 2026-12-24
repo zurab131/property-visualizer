@@ -1,10 +1,4 @@
-/**
- * What each plan allows on public tours. Sprint 8 (subscriptions) will decide the plan; until then
- * every organization is on "trial" unless set otherwise (SPEC §2: trial has a watermark, no embedding).
- */
-export const planKeys = ["trial", "start", "pro", "business"] as const;
-export type PlanKey = (typeof planKeys)[number];
-
+/** What a plan allows on public tours. The values live in BillingPlan (edited in the admin). */
 export interface TourEntitlements {
   /** "Made with …" mark over the 3D and renders */
   watermark: boolean;
@@ -14,13 +8,18 @@ export interface TourEntitlements {
   branding: boolean;
 }
 
-const table: Record<PlanKey, TourEntitlements> = {
-  trial: { watermark: true, embed: false, branding: false },
-  start: { watermark: false, embed: true, branding: false },
-  pro: { watermark: false, embed: true, branding: true },
-  business: { watermark: false, embed: true, branding: true },
-};
+/** Safe fallback when an organization points at a plan that no longer exists: the trial's rules. */
+export const fallbackEntitlements: TourEntitlements = { watermark: true, embed: false, branding: false };
 
-export function tourEntitlements(plan: string): TourEntitlements {
-  return table[(planKeys as readonly string[]).includes(plan) ? (plan as PlanKey) : "trial"];
+/** The numeric limits of a plan; an organization's admin overrides take precedence. */
+export interface PlanLimits {
+  publishedTours: number;
+  seats: number;
+  monthlyCredits: number;
 }
+
+export const limitKeys = [
+  "publishedTours",
+  "seats",
+  "monthlyCredits",
+] as const satisfies readonly (keyof PlanLimits)[];
